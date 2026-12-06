@@ -21,8 +21,8 @@
 #define HAL_HAVE_SAFETY_SWITCH 0
 
 // no filesystem backend yet, and scripting needs one
-#ifndef AP_SCRIPTING_ENABLED
-#define AP_SCRIPTING_ENABLED 0
+#ifndef AP_SCRIPTING_LUA_ENABLED
+#define AP_SCRIPTING_LUA_ENABLED 0
 #endif
 
 #ifndef HAL_HAVE_HARDWARE_DOUBLE
