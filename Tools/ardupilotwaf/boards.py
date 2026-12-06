@@ -1706,6 +1706,40 @@ class QURTBoard(Board):
         # get name of class
         return self.__class__.__name__
     
+class qnx(Board):
+    '''QNX SDP 8 on AArch64 (e.g. a Raspberry Pi 4)'''
+    # waf calls ntoaarch64-gcc / ntoaarch64-g++, found on PATH
+    # once qnxsdp-env.sh has been sourced
+    toolchain = 'ntoaarch64'
+
+    def __init__(self):
+        super().__init__()
+        self.with_can = False
+
+    def configure_env(self, cfg, env):
+        super().configure_env(cfg, env)
+
+        env.BOARD_CLASS = "QNX"
+
+        env.DEFINES.update(
+            CONFIG_HAL_BOARD = 'HAL_BOARD_QNX',
+            CONFIG_HAL_BOARD_SUBTYPE = 'HAL_BOARD_SUBTYPE_NONE',
+            AP_SIM_ENABLED = 0,
+        )
+
+        if not cfg.env.DEBUG:
+            add_optimisation(env, '-O3')
+
+        env.CFLAGS += ['-D_QNX_SOURCE']
+        env.CXXFLAGS += ['-D_QNX_SOURCE']
+        env.LIB += ['socket', 'm']
+
+        env.AP_LIBRARIES += [
+            'AP_HAL_QNX',
+        ]
+
+    def get_name(self):
+        return self.__class__.__name__
 
 class WASMBoard(SITLBoard):
     name = 'wasm'
