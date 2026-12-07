@@ -5,7 +5,7 @@
 class QNX::Scheduler : public AP_HAL::Scheduler {
 public:
     Scheduler() {}
-    void     init() override {}
+    void     init() override { _main_thread = pthread_self(); }
     void     delay(uint16_t ms) override {}
     void     delay_microseconds(uint16_t us) override {}
     void     register_timer_process(AP_HAL::MemberProc) override {}
@@ -17,5 +17,8 @@ public:
     bool     is_system_initialized() override { return true; }
 
     void     reboot(bool hold_in_bootloader) override { for (;;); }
+    bool     in_main_thread() const override { return pthread_equal(pthread_self(), _main_thread); }
 
+private:
+    pthread_t _main_thread;
 };
