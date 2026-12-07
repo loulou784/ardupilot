@@ -97,6 +97,17 @@ static void _usage(void)
     printf("\t                  --serial1 udp:192.168.1.10:14550\n");
     printf("\t                  --serial1 udp:192.168.1.255:14550:bcast\n");
     printf("\t                  --serial1 udpin:0.0.0.0:14550\n");
+    printf("\tcustom log path:\n");
+    printf("\t                  --log-directory /var/lib/ardupilot/logs\n");
+    printf("\t                  -l /var/lib/ardupilot/logs\n");
+    printf("\tcustom terrain path:\n");
+    printf("\t                  --terrain-directory /var/lib/ardupilot/terrain\n");
+    printf("\t                  -t /var/lib/ardupilot/terrain\n");
+    printf("\tcustom storage path:\n");
+    printf("\t                  --storage-directory /var/lib/ardupilot\n");
+    printf("\t                  -s /var/lib/ardupilot\n");
+    printf("\tparameter defaults file:\n");
+    printf("\t                  --defaults /etc/ardupilot/defaults.parm\n");
 }
 
 void HAL_QNX::run(int argc, char* const argv[], Callbacks* callbacks) const
@@ -116,21 +127,25 @@ void HAL_QNX::run(int argc, char* const argv[], Callbacks* callbacks) const
 
     int opt;
     const struct GetOptLong::option options[] = {
-        {"serial0",       true,  0, CMDLINE_SERIAL0},
-        {"serial1",       true,  0, CMDLINE_SERIAL1},
-        {"serial2",       true,  0, CMDLINE_SERIAL2},
-        {"serial3",       true,  0, CMDLINE_SERIAL3},
-        {"serial4",       true,  0, CMDLINE_SERIAL4},
-        {"serial5",       true,  0, CMDLINE_SERIAL5},
-        {"serial6",       true,  0, CMDLINE_SERIAL6},
-        {"serial7",       true,  0, CMDLINE_SERIAL7},
-        {"serial8",       true,  0, CMDLINE_SERIAL8},
-        {"serial9",       true,  0, CMDLINE_SERIAL9},
-        {"help",          false, 0, 'h'},
-        {0, false, 0, 0}
+        {"serial0",             true,  0, CMDLINE_SERIAL0},
+        {"serial1",             true,  0, CMDLINE_SERIAL1},
+        {"serial2",             true,  0, CMDLINE_SERIAL2},
+        {"serial3",             true,  0, CMDLINE_SERIAL3},
+        {"serial4",             true,  0, CMDLINE_SERIAL4},
+        {"serial5",             true,  0, CMDLINE_SERIAL5},
+        {"serial6",             true,  0, CMDLINE_SERIAL6},
+        {"serial7",             true,  0, CMDLINE_SERIAL7},
+        {"serial8",             true,  0, CMDLINE_SERIAL8},
+        {"serial9",             true,  0, CMDLINE_SERIAL9},
+        {"log-directory",       true,  0, 'l'},
+        {"terrain-directory",   true,  0, 't'},
+        {"storage-directory",   true,  0, 's'},
+        {"defaults",            true,  0, 'd'},
+        {"help",                false, 0, 'h'},
+        {0,                     false, 0, 0}
     };
 
-    GetOptLong gopt(argc, argv, "h", options);
+    GetOptLong gopt(argc, argv, "l:t:s:h", options);
 
     /*
       parse command line options
@@ -149,6 +164,18 @@ void HAL_QNX::run(int argc, char* const argv[], Callbacks* callbacks) const
         case CMDLINE_SERIAL9:
             serialDrivers[opt - CMDLINE_SERIAL0]->set_device_path(gopt.optarg);
             break;
+        case 'l':
+            utilInstance.set_custom_log_directory(gopt.optarg);
+            break;
+        case 't':
+            utilInstance.set_custom_terrain_directory(gopt.optarg);
+            break;
+        case 's':
+            utilInstance.set_custom_storage_directory(gopt.optarg);
+            break;
+        case 'd':
+            utilInstance.set_custom_defaults_path(gopt.optarg);
+            break;
         case 'h':
             _usage();
             exit(0);
@@ -164,6 +191,7 @@ void HAL_QNX::run(int argc, char* const argv[], Callbacks* callbacks) const
     rcin->init();
     serial(0)->begin(115200);
     analogin->init();
+    utilInstance.init(argc+gopt.optind-1, &argv[gopt.optind-1]);
 
     // as on Linux, release the scheduler threads before setup(), so that
     // drivers and the serial ports run while setup() waits, eg. in a
