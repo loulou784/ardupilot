@@ -9,10 +9,16 @@
 
 using namespace QNX;
 
-static UARTDriver serial0Driver;
-static UARTDriver serial1Driver;
-static UARTDriver serial2Driver;
-static UARTDriver serial3Driver;
+static UARTDriver serial0Driver(true);
+static UARTDriver serial1Driver(false);
+static UARTDriver serial2Driver(false);
+static UARTDriver serial3Driver(false);
+static UARTDriver serial4Driver(false);
+static UARTDriver serial5Driver(false);
+static UARTDriver serial6Driver(false);
+static UARTDriver serial7Driver(false);
+static UARTDriver serial8Driver(false);
+static UARTDriver serial9Driver(false);
 static SPIDeviceManager spiDeviceManager;
 static AnalogIn analogIn;
 static Storage storageDriver;
@@ -36,12 +42,12 @@ HAL_QNX::HAL_QNX() :
         &serial1Driver,
         &serial2Driver,
         &serial3Driver,
-        nullptr,            /* no SERIAL4 */
-        nullptr,            /* no SERIAL5 */
-        nullptr,            /* no SERIAL6 */
-        nullptr,            /* no SERIAL7 */
-        nullptr,            /* no SERIAL8 */
-        nullptr,            /* no SERIAL9 */
+        &serial4Driver,
+        &serial5Driver,
+        &serial6Driver,
+        &serial7Driver,
+        &serial8Driver,
+        &serial9Driver,
         &i2cDeviceManager,
         &spiDeviceManager,
         &wspiDeviceManager,
