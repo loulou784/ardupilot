@@ -1730,6 +1730,12 @@ class qnx(Board):
         if not cfg.env.DEBUG:
             add_optimisation(env, '-O3')
 
+        env.LINKFLAGS += ['-pthread']
+
+        env.CHECK_MALLOC_WRAPPING = True
+        # wrap malloc to ensure memory is zeroed
+        env.LINKFLAGS += ['-Wl,--wrap,malloc']
+
         env.CFLAGS += ['-D_QNX_SOURCE']
         env.CXXFLAGS += ['-D_QNX_SOURCE']
         env.LIB += ['socket', 'm']
