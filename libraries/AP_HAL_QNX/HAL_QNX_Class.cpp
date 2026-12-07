@@ -3,7 +3,11 @@
 #if CONFIG_HAL_BOARD == HAL_BOARD_QNX
 
 #include <assert.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
 
+#include <AP_HAL/utility/getopt_cpp.h>
 #include "HAL_QNX_Class.h"
 #include "AP_HAL_QNX_Private.h"
 
@@ -36,6 +40,19 @@ static WSPIDeviceManager wspiDeviceManager;
 static DSP dspDriver;
 #endif
 
+static UARTDriver* serialDrivers[] = {
+    &serial0Driver,
+    &serial1Driver,
+    &serial2Driver,
+    &serial3Driver,
+    &serial4Driver,
+    &serial5Driver,
+    &serial6Driver,
+    &serial7Driver,
+    &serial8Driver,
+    &serial9Driver,
+};
+
 HAL_QNX::HAL_QNX() :
     AP_HAL::HAL(
         &serial0Driver,
@@ -67,20 +84,106 @@ HAL_QNX::HAL_QNX() :
         nullptr)            /* no CAN */
 {}
 
+static void _usage(void)
+{
+    printf("Usage: --serial0 serial0Path --serial1 serial1Path \n");
+    printf("Examples:\n");
+    printf("\tserial (0 through 9 available):\n");
+    printf("\t                  --serial3 /dev/ser1\n");
+    printf("\tnetworking tcp:\n");
+    printf("\t                  --serial1 tcp:0.0.0.0:5760\n");
+    printf("\t                  --serial1 tcp:0.0.0.0:5760:wait\n");
+    printf("\tnetworking udp:\n");
+    printf("\t                  --serial1 udp:192.168.1.10:14550\n");
+    printf("\t                  --serial1 udp:192.168.1.255:14550:bcast\n");
+    printf("\t                  --serial1 udpin:0.0.0.0:14550\n");
+}
+
 void HAL_QNX::run(int argc, char* const argv[], Callbacks* callbacks) const
 {
-    /* initialize all drivers and private members here.
-     * up to the programmer to do this in the correct order.
-     * Scheduler should likely come first. */
-    scheduler->init();
-    serial(0)->begin(115200);
+    enum long_options {
+        CMDLINE_SERIAL0 = 1, // must be in 0-9 order and numbered consecutively
+        CMDLINE_SERIAL1,
+        CMDLINE_SERIAL2,
+        CMDLINE_SERIAL3,
+        CMDLINE_SERIAL4,
+        CMDLINE_SERIAL5,
+        CMDLINE_SERIAL6,
+        CMDLINE_SERIAL7,
+        CMDLINE_SERIAL8,
+        CMDLINE_SERIAL9,
+    };
 
-    callbacks->setup();
+    int opt;
+    const struct GetOptLong::option options[] = {
+        {"serial0",       true,  0, CMDLINE_SERIAL0},
+        {"serial1",       true,  0, CMDLINE_SERIAL1},
+        {"serial2",       true,  0, CMDLINE_SERIAL2},
+        {"serial3",       true,  0, CMDLINE_SERIAL3},
+        {"serial4",       true,  0, CMDLINE_SERIAL4},
+        {"serial5",       true,  0, CMDLINE_SERIAL5},
+        {"serial6",       true,  0, CMDLINE_SERIAL6},
+        {"serial7",       true,  0, CMDLINE_SERIAL7},
+        {"serial8",       true,  0, CMDLINE_SERIAL8},
+        {"serial9",       true,  0, CMDLINE_SERIAL9},
+        {"help",          false, 0, 'h'},
+        {0, false, 0, 0}
+    };
+
+    GetOptLong gopt(argc, argv, "h", options);
+
+    /*
+      parse command line options
+     */
+    while ((opt = gopt.getoption()) != -1) {
+        switch (opt) {
+        case CMDLINE_SERIAL0:
+        case CMDLINE_SERIAL1:
+        case CMDLINE_SERIAL2:
+        case CMDLINE_SERIAL3:
+        case CMDLINE_SERIAL4:
+        case CMDLINE_SERIAL5:
+        case CMDLINE_SERIAL6:
+        case CMDLINE_SERIAL7:
+        case CMDLINE_SERIAL8:
+        case CMDLINE_SERIAL9:
+            serialDrivers[opt - CMDLINE_SERIAL0]->set_device_path(gopt.optarg);
+            break;
+        case 'h':
+            _usage();
+            exit(0);
+        default:
+            printf("Unknown option '%c'\n", (char)opt);
+            exit(1);
+        }
+    }
+
+    scheduler->init();
+    gpio->init();
+    rcout->init();
+    rcin->init();
+    serial(0)->begin(115200);
+    analogin->init();
+
+    // as on Linux, release the scheduler threads before setup(), so that
+    // drivers and the serial ports run while setup() waits, eg. in a
+    // configuration error loop
     scheduler->set_system_initialized();
 
-    for (;;) {
+    callbacks->setup();
+
+    // only now, so that a hang before the main loop can still be stopped
+    // by the default signal actions
+    setup_signal_handlers();
+
+    while (!_should_exit) {
         callbacks->loop();
     }
+
+    // stop the outputs, then the scheduler threads
+    rcout->force_safety_on();
+    rcin->teardown();
+    Scheduler::from(scheduler)->teardown();
 }
 
 static HAL_QNX hal_QNX;
@@ -91,6 +194,21 @@ const AP_HAL::HAL& AP_HAL::get_HAL() {
 
 AP_HAL::HAL& AP_HAL::get_HAL_mutable() {
     return hal_QNX;
+}
+
+void HAL_QNX::setup_signal_handlers() const
+{
+    struct sigaction sa = { };
+
+    sa.sa_flags = SA_NOCLDSTOP;
+    sa.sa_handler = HAL_QNX::exit_signal_handler;
+    sigaction(SIGTERM, &sa, NULL);
+    sigaction(SIGINT, &sa, NULL);
+}
+
+void HAL_QNX::exit_signal_handler(int signum)
+{
+    hal_QNX._should_exit = true;
 }
 
 #endif
