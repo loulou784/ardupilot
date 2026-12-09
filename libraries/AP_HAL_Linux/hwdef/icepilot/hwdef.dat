@@ -8,8 +8,9 @@ env TOOLCHAIN aarch64-linux-gnu
 
 # IMUs on SPI0. The ICM-40609-D only works in SPI mode 0.
 # Rotations not yet measured on the assembled board.
-IMU Invensensev3 SPI:icm40609 ROTATION_NONE
-IMU BMI270 SPI:bmi270 ROTATION_NONE
+# rotations measured on the rev A board (forward = the Pi's USB/Ethernet end)
+IMU Invensensev3 SPI:icm40609 ROTATION_ROLL_180
+IMU BMI270 SPI:bmi270 ROTATION_ROLL_180_YAW_270
 
 # Baro: BMP581 on I2C1 (CSB and SDO high)
 BARO BMP581 I2C:1:0x47
