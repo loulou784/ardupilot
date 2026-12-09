@@ -35,7 +35,7 @@ the Pi's glibc version.
 | CAN | MCP2517FD + TCAN332G, INT on GPIO24 | SPI6 CE1 (GPIO27) |
 | ADC | ADS1115 (**not fitted on rev A yet**) | I2C6 @ 0x48 |
 
-Sensor rotations are not measured yet: all are `ROTATION_NONE`.
+IMU rotations were measured on the rev A board, with forward toward the Pi's USB/Ethernet end: ICM-40609 `ROTATION_ROLL_180`, BMI270 `ROTATION_ROLL_180_YAW_270`. The compass rotation is not measured yet (`ROTATION_NONE`).
 
 ### FPGA
 
@@ -89,7 +89,7 @@ the numbering depends on the kernel and the overlays.
 
 - ADC: the ADS1115 is not fitted on rev A, so there is no board, servo-rail or battery
   voltage. Once fitted, it can use `AnalogIn_ADS1115` (I2C6 @ 0x48).
-- Sensor rotations, CAN and GNSS PPS.
+- The compass rotation, CAN and GNSS PPS.
 - This Linux build has not run on the Pi yet (no Linux SD card). The shared
   `AP_IcePilot` driver has, through a QNX HAL prototype with the same glue: on the HAT it
   found the FPGA, rewrote its flash when it held other gateware (and left it alone when it
