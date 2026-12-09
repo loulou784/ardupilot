@@ -89,5 +89,10 @@ the numbering depends on the kernel and the overlays.
 
 - ADC: the ADS1115 is not fitted on rev A, so there is no board, servo-rail or battery
   voltage. Once fitted, it can use `AnalogIn_ADS1115` (I2C6 @ 0x48).
-- Sensor rotations, CAN, GNSS PPS, and a test of this Linux build on the Pi (it has run on
-  QNX only, through the QNX HAL prototype).
+- Sensor rotations, CAN and GNSS PPS.
+- This Linux build has not run on the Pi yet (no Linux SD card). The shared
+  `AP_IcePilot` driver has, through a QNX HAL prototype with the same glue: on the HAT it
+  found the FPGA, rewrote its flash when it held other gateware (and left it alone when it
+  matched), measured the clock (48.13 MHz), and drove the RGB and safety LEDs, the buzzer
+  and the safety switch. PPM input and the servo pulses still need a receiver and a scope.
+- The driver's startup messages are lost: `rcout->init()` runs before the console starts.
