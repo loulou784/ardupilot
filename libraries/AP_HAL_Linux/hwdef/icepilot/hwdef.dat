@@ -7,7 +7,6 @@ define CONFIG_HAL_BOARD_SUBTYPE HAL_BOARD_SUBTYPE_LINUX_ICEPILOT
 env TOOLCHAIN aarch64-linux-gnu
 
 # IMUs on SPI0. The ICM-40609-D only works in SPI mode 0.
-# Rotations not yet measured on the assembled board.
 # rotations measured on the rev A board (forward = the Pi's USB/Ethernet end)
 IMU Invensensev3 SPI:icm40609 ROTATION_ROLL_180
 IMU BMI270 SPI:bmi270 ROTATION_ROLL_180_YAW_270
@@ -28,6 +27,18 @@ LINUX_SPIDEV   "bmi270"         0   1      SPI_MODE_0  8   SPI_CS_KERNEL  1*MHZ 
 LINUX_SPIDEV   "icepilot_fpga"  6   0      SPI_MODE_0  8   SPI_CS_KERNEL  1*MHZ    7812*KHZ
 
 define HAL_LINUX_GPIO_RPI_ENABLED 1
+
+# GNSS: u-blox CAM-M8Q on UART5 (--serial4, README.md), its time pulse on
+# GPIO26. The u-blox driver sets the pulse to mark the second with its
+# falling edge, and timestamps the fixes with it
+define HAL_GPIO_PPS 26
+define CONFIGURE_PPS_PIN 1
+
+# CAN: MCP2517FD on SPI6 CE1, through the kernel's mcp251xfd driver
+# (icepilot-spi6-can overlay, README.md) as SocketCAN can0
+env WITH_CAN 1
+define HAL_NUM_CAN_IFACES 1
+define HAL_CAN_DRIVER_DEFAULT 1
 
 # FPGA: servo outputs, PPM input, safety switch and LED, buzzer, RGB LED
 define AP_ICEPILOT_ENABLED 1

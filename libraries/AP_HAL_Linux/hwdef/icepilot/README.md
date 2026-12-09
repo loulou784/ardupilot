@@ -56,7 +56,7 @@ The safety switch works as on a Cube: `BRD_SAFETY_DEFLT` (default 1), `BRD_SAFET
 ```text
 dtparam=spi=on
 dtoverlay=spi0-2cs
-dtoverlay=spi6-2cs
+dtoverlay=icepilot-spi6-can
 dtparam=i2c_arm=on
 dtoverlay=i2c6
 dtoverlay=uart2
@@ -66,12 +66,39 @@ dtoverlay=disable-bt
 force_eeprom_read=0
 ```
 
-- `spi6-2cs` puts CE0 on GPIO18 (FPGA) and CE1 on GPIO27 (CAN). SPI6 SCLK/MOSI/MISO are
-  GPIO21/20/19 (ALT3); ArduPilot makes them inputs while the FPGA configures, then gives
-  them back to SPI6.
+- `icepilot-spi6-can` (`icepilot-spi6-can-overlay.dts` next to this file) is `spi6-2cs`
+  with the CAN controller given to the kernel: CE0 on GPIO18 is the FPGA (`/dev/spidev6.0`),
+  CE1 on GPIO27 the MCP2517FD for the `mcp251xfd` driver (40 MHz oscillator, INT on
+  GPIO24, SCLK up to 17 MHz). Build and install it once:
+
+  ```bash
+  dtc -@ -I dts -O dtb -o icepilot-spi6-can.dtbo icepilot-spi6-can-overlay.dts
+  ```
+
+  ```bash
+  sudo cp icepilot-spi6-can.dtbo /boot/firmware/overlays/
+  ```
+
+  Without CAN, `dtoverlay=spi6-2cs` works too (the CAN chip is then `/dev/spidev6.1`).
+- SPI6 SCLK/MOSI/MISO are GPIO21/20/19 (ALT3); ArduPilot makes them inputs while the FPGA
+  configures, then gives them back to SPI6.
 - The HAT has no ID EEPROM (GPIO0/1 are UART2).
-- The CAN controller can use the kernel's `mcp251xfd` driver through an overlay (with a
-  40 MHz oscillator, INT on GPIO24); ArduPilot then sees it as SocketCAN. Not tested yet.
+
+### CAN
+
+The CAN port (`CAN1` connector) is SocketCAN `can0`, `CAN_P1_DRIVER=1` (DroneCAN) by
+default. Bring it up before ArduPilot starts, at the bus's bit rate:
+
+```bash
+sudo ip link set can0 up type can bitrate 1000000
+```
+
+### GNSS time pulse
+
+The on-board CAM-M8Q's time pulse is on GPIO26. The u-blox driver configures it
+(`CONFIGURE_PPS_PIN`) and takes the second's edge through `hal.gpio->attach_interrupt()`,
+which the Pi's GPIO driver implements with the kernel's GPIO character device
+(`/dev/gpiochip0`) and the kernel's timestamp of each edge.
 
 ### Serial ports
 
