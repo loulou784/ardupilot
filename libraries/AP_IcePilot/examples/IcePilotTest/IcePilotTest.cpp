@@ -24,6 +24,7 @@
 #include <AP_HAL/AP_HAL.h>
 
 #include <AP_IcePilot/AP_IcePilot.h>
+#include <RC_Channel/RC_Channel.h>
 
 #if AP_ICEPILOT_ENABLED
 
@@ -31,6 +32,27 @@ void setup();
 void loop();
 
 const AP_HAL::HAL& hal = AP_HAL::get_HAL();
+
+// RC_Channels, as in a vehicle: AP_RCProtocol's decoders (CRSF) need rc(),
+// and a HAL's RCInput may run them
+class RC_Channel_IcePilotTest : public RC_Channel {};
+class RC_Channels_IcePilotTest : public RC_Channels
+{
+public:
+    RC_Channel_IcePilotTest obj_channels[NUM_RC_CHANNELS];
+    const RC_Channel_IcePilotTest *channel(const uint8_t chan) const override {
+        return chan < NUM_RC_CHANNELS ? &obj_channels[chan] : nullptr;
+    }
+    RC_Channel_IcePilotTest *channel(const uint8_t chan) override {
+        return chan < NUM_RC_CHANNELS ? &obj_channels[chan] : nullptr;
+    }
+protected:
+    int8_t flight_mode_channel_number() const override { return 5; }
+};
+#define RC_CHANNELS_SUBCLASS RC_Channels_IcePilotTest
+#define RC_CHANNEL_SUBCLASS RC_Channel_IcePilotTest
+#include <RC_Channel/RC_Channels_VarInfo.h>
+static RC_Channels_IcePilotTest rc_channels;
 
 static AP_IcePilot *fpga;
 static bool last_pressed;
@@ -46,6 +68,7 @@ static void tone(float hz, uint32_t ms)
 void setup()
 {
     hal.console->printf("IcePilot FPGA bench test\n");
+    rc().init();   // also starts AP_RCProtocol
     uint16_t version, build_id;
     if (AP_IcePilot::embedded_gateware_id(version, build_id)) {
         hal.console->printf("Gateware in this program: %04x build %04x\n", version, build_id);
