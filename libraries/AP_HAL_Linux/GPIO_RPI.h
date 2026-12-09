@@ -39,8 +39,27 @@ public:
     /* return true if USB cable is connected */
     bool    usb_connected(void) override;
 
+    /*
+      edge interrupts, through the kernel's GPIO character device
+      (/dev/gpiochip0): a thread waits for the line events and calls the
+      handler with the kernel's timestamp of the edge, so the thread's
+      latency does not move it (used for a GPS PPS input)
+     */
+    bool    attach_interrupt(uint8_t pin, irq_handler_fn_t fn,
+                             INTERRUPT_TRIGGER_TYPE mode) override;
+
 private:
     GPIO_RPI_HAL* gpioDriver;
+
+    static constexpr uint8_t MAX_IRQ_PINS = 4;
+    struct irq_pin {
+        int fd = -1;
+        uint8_t pin;
+        irq_handler_fn_t fn;
+    } _irq[MAX_IRQ_PINS];
+    HAL_Semaphore _irq_sem;
+    bool _irq_thread_started;
+    void _irq_thread();
 };
 
 }
