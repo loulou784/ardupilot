@@ -33,6 +33,7 @@
 #include "LP5562.h"
 #include "VRBoard_LED.h"
 #include "DiscreteRGBLed.h"
+#include "IcePilotLED.h"
 #include "DiscoLED.h"
 #include "Led_Sysfs.h"
 #include "DroneCAN_RGB_LED.h"
@@ -265,6 +266,8 @@ void AP_Notify::add_backends(void)
                 ADD_BACKEND(NEW_NOTHROW DiscoLED());
 #elif AP_NOTIFY_NAVIGATOR_LED_ENABLED
                 ADD_BACKEND(NEW_NOTHROW NavigatorLED());
+#elif AP_NOTIFY_ICEPILOT_LED_ENABLED
+                ADD_BACKEND(NEW_NOTHROW IcePilotLED());
 #endif
 
 #if AP_NOTIFY_EXTERNALLED_ENABLED
