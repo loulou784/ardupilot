@@ -1747,6 +1747,31 @@ class qnx(Board):
     def get_name(self):
         return self.__class__.__name__
 
+class qnx_SimOnHardWare(qnx):
+    '''simulation on hardware: the whole vehicle on AP_HAL_QNX, with
+    simulated sensors and physics, as the ChibiOS *-SimOnHardWare boards'''
+    name = 'qnx-SimOnHardWare'
+
+    def configure_env(self, cfg, env):
+        super().configure_env(cfg, env)
+
+        env.DEFINES.update(
+            AP_SIM_ENABLED = 1,
+        )
+        env.AP_LIBRARIES += [
+            'SITL',
+        ]
+
+        defaults_file = 'libraries/AP_HAL_QNX/boards/%s/defaults.parm' % self.get_name()
+        if os.path.exists(defaults_file):
+            env.ROMFS_FILES += [('defaults.parm', defaults_file)]
+            env.DEFINES.update(
+                HAL_PARAM_DEFAULTS_PATH='"@ROMFS/defaults.parm"',
+            )
+
+    def get_name(self):
+        return self.name
+
 class WASMBoard(SITLBoard):
     name = 'wasm'
 
