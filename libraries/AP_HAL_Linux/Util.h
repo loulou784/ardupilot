@@ -9,6 +9,7 @@
 #endif
 #include "ToneAlarm.h"
 #include "Semaphores.h"
+#include <AP_IcePilot/AP_IcePilot_config.h>
 
 namespace Linux {
 
@@ -87,10 +88,17 @@ public:
 
     int get_hw_arm32();
 
+#if AP_ICEPILOT_ENABLED
+    // the IcePilot FPGA's buzzer and safety switch
+    bool toneAlarm_init(uint8_t types) override;
+    void toneAlarm_set_buzzer_tone(float frequency, float volume, uint32_t duration_ms) override;
+    enum safety_state safety_switch_state(void) override;
+#else
     bool toneAlarm_init(uint8_t types) override { return _toneAlarm.init(); }
     void toneAlarm_set_buzzer_tone(float frequency, float volume, uint32_t duration_ms) override {
         _toneAlarm.set_buzzer_tone(frequency, volume, duration_ms);
     }
+#endif
 
     // fills data with random values of requested size
     bool get_random_vals(uint8_t* data, size_t size) override;

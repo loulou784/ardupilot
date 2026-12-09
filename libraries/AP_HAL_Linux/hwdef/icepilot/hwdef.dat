@@ -1,0 +1,46 @@
+# IcePilot rev A: Raspberry Pi 4 HAT with an iCE5LP4K FPGA
+# (servo outputs, RC input, safety switch, buzzer and LEDs through the FPGA)
+# Hardware: https://github.com/loulou784/IcePilot
+# Pi setup and pinout: README.md next to this file
+
+define CONFIG_HAL_BOARD_SUBTYPE HAL_BOARD_SUBTYPE_LINUX_ICEPILOT
+env TOOLCHAIN aarch64-linux-gnu
+
+# IMUs on SPI0. The ICM-40609-D only works in SPI mode 0.
+# Rotations not yet measured on the assembled board.
+IMU Invensensev3 SPI:icm40609 ROTATION_NONE
+IMU BMI270 SPI:bmi270 ROTATION_NONE
+
+# Baro: BMP581 on I2C1 (CSB and SDO high)
+BARO BMP581 I2C:1:0x47
+
+# Compass: MMC5983MA on I2C6, on the board. I2C6 is also the GPS1 and I2C
+# ports' bus, so probing would call it external: list it explicitly instead.
+COMPASS MMC5XX3 I2C:6:0x30 false ROTATION_NONE
+define HAL_LINUX_I2C_INTERNAL_BUS_MASK (1U<<1)
+define HAL_LINUX_I2C_EXTERNAL_BUS_MASK (1U<<6)
+
+#              NAME             BUS SUBDEV MODE        BPW CS_PIN         LOWSPD   HIGHSPD
+LINUX_SPIDEV   "icm40609"       0   0      SPI_MODE_0  8   SPI_CS_KERNEL  1*MHZ    10*MHZ
+LINUX_SPIDEV   "bmi270"         0   1      SPI_MODE_0  8   SPI_CS_KERNEL  1*MHZ    10*MHZ
+# FPGA on SPI6 CE0, 8 MHz at most (BCM2711 divider 64 = 7.8 MHz)
+LINUX_SPIDEV   "icepilot_fpga"  6   0      SPI_MODE_0  8   SPI_CS_KERNEL  1*MHZ    7812*KHZ
+
+define HAL_LINUX_GPIO_RPI_ENABLED 1
+
+# FPGA: servo outputs, PPM input, safety switch and LED, buzzer, RGB LED
+define AP_ICEPILOT_ENABLED 1
+define HAL_HAVE_SAFETY_SWITCH 1
+define BOARD_SAFETY_ENABLE_DEFAULT 1
+define AP_NOTIFY_TONEALARM_ENABLED 1
+define AP_NOTIFY_ICEPILOT_LED_ENABLED 1
+
+# FPGA gateware, written to the FPGA's flash at startup if the FPGA reports
+# another version or build. Rev A boards have no working 12 MHz oscillator:
+# they need the internal-oscillator gateware. icepilot_pll.bin/.id is the
+# build for boards with a working oscillator.
+ROMFS icepilot/gateware.bin libraries/AP_IcePilot/gateware/icepilot.bin
+ROMFS icepilot/gateware.id libraries/AP_IcePilot/gateware/icepilot.id
+
+# no ADC fitted yet (ADS1115 on I2C6 @ 0x48): no board, servo rail or
+# battery voltage

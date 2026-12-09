@@ -12,6 +12,12 @@
 #include "Heat_Pwm.h"
 #include "Util.h"
 
+#if AP_ICEPILOT_ENABLED
+#include <AP_IcePilot/AP_IcePilot.h>
+#include <AP_IcePilot/AP_IcePilot_RCOutput.h>
+#include <AP_Math/AP_Math.h>
+#endif
+
 using namespace Linux;
 
 extern const AP_HAL::HAL& hal;
@@ -20,6 +26,23 @@ extern const AP_HAL::HAL& hal;
 ToneAlarm_Disco Util::_toneAlarm;
 #else
 ToneAlarm Util::_toneAlarm;
+#endif
+
+#if AP_ICEPILOT_ENABLED
+bool Util::toneAlarm_init(uint8_t types)
+{
+    return AP::icepilot().present();
+}
+
+void Util::toneAlarm_set_buzzer_tone(float frequency, float volume, uint32_t duration_ms)
+{
+    AP::icepilot().set_buzzer_hz(is_positive(volume) ? frequency : 0);
+}
+
+Util::safety_state Util::safety_switch_state(void)
+{
+    return AP_IcePilot_RCOutput::from(hal.rcout)->safety_switch_state();
+}
 #endif
 
 void Util::init(int argc, char * const *argv) {
