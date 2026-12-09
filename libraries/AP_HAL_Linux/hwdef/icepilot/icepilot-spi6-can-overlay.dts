@@ -1,0 +1,80 @@
+// IcePilot rev A: SPI6 with the FPGA on CE0 (spidev6.0, for ArduPilot) and
+// the MCP2517FD CAN controller on CE1, for the kernel's mcp251xfd driver
+// (SocketCAN can0). Use it instead of spi6-2cs.
+//
+//   dtc -@ -I dts -O dtb -o icepilot-spi6-can.dtbo icepilot-spi6-can-overlay.dts
+//   sudo cp icepilot-spi6-can.dtbo /boot/firmware/overlays/
+//   config.txt: dtoverlay=icepilot-spi6-can
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2711";
+
+	// chip selects as GPIOs: CE0 GPIO18 (FPGA), CE1 GPIO27 (CAN)
+	fragment@0 {
+		target = <&spi6_cs_pins>;
+		__overlay__ {
+			brcm,pins = <18 27>;
+			brcm,function = <1>; // output
+		};
+	};
+
+	// CAN_INT on GPIO24, active low, 10k pull-up on the HAT
+	fragment@1 {
+		target = <&gpio>;
+		__overlay__ {
+			icepilot_can_int: icepilot_can_int {
+				brcm,pins = <24>;
+				brcm,function = <0>; // input
+				brcm,pull = <0>;     // none
+			};
+		};
+	};
+
+	// the MCP2517FD's 40 MHz oscillator
+	fragment@2 {
+		target-path = "/clocks";
+		__overlay__ {
+			icepilot_can_osc: icepilot_can_osc {
+				compatible = "fixed-clock";
+				#clock-cells = <0>;
+				clock-frequency = <40000000>;
+			};
+		};
+	};
+
+	fragment@3 {
+		target = <&spi6>;
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&spi6_pins &spi6_cs_pins>;
+			cs-gpios = <&gpio 18 1>, <&gpio 27 1>;
+			status = "okay";
+
+			// FPGA, used by ArduPilot through /dev/spidev6.0
+			spidev@0 {
+				compatible = "spidev";
+				reg = <0>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				spi-max-frequency = <125000000>;
+			};
+
+			// SCLK at most 0.85 x 40 MHz / 2 = 17 MHz
+			can@1 {
+				compatible = "microchip,mcp2517fd";
+				reg = <1>;
+				pinctrl-names = "default";
+				pinctrl-0 = <&icepilot_can_int>;
+				spi-max-frequency = <17000000>;
+				interrupt-parent = <&gpio>;
+				interrupts = <24 8>; // IRQ_TYPE_LEVEL_LOW
+				clocks = <&icepilot_can_osc>;
+			};
+		};
+	};
+};
