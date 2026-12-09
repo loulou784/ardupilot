@@ -26,7 +26,9 @@
 #endif
 
 #define HAL_HAVE_BOARD_VOLTAGE 1
+#ifndef HAL_HAVE_SAFETY_SWITCH
 #define HAL_HAVE_SAFETY_SWITCH 0
+#endif
 
 
 #ifndef HAL_HAVE_SERVO_VOLTAGE
