@@ -106,20 +106,37 @@ which the Pi's GPIO driver implements with the kernel's GPIO character device
 |---|---|---|---|
 | `--serial1` | TELEM1 | UART3 | 4 / 5 |
 | `--serial2` | DEBUG / TELEM2 | UART0 (with `disable-bt`) | 14 / 15 |
-| `--serial3` | GPS1 | UART2 | 0 / 1 |
-| `--serial4` | on-board GNSS | UART5 | 12 / 13 |
+| `--serial3` | on-board GNSS (CAM-M8Q) | UART5 | 12 / 13 |
+| `--serial4` | GPS1 connector | UART2 | 0 / 1 |
+
+The on-board GNSS is `--serial3` so that the first GPS (`GPS1_TYPE` auto, on the first
+`SERIALn_PROTOCOL=5` port) finds it with default parameters. A module on the GPS1 connector
+is the second GPS: set `GPS2_TYPE=1`.
 
 Check the `/dev/ttyAMA*` name of each UART on the Pi (`ls -l /dev/serial*`, `dmesg | grep tty`):
 the numbering depends on the kernel and the overlays.
+
+## Tested
+
+On the rev A HAT, with the QNX HAL prototype that shares this board's glue (the Linux build
+has not run on the Pi yet: no Linux SD card):
+
+- FPGA: probe, gateware check, rewrite of the flash when it held other gateware and none
+  when it matched, clock measurement (48.13 MHz), RGB and safety LEDs, buzzer, safety
+  switch.
+- Sensors: both IMUs, the barometer and the compass, with the rotations above. ArduCopter
+  starts with all of them healthy, EKF3 aligned on both IMUs.
+- GNSS: detected and configured by the u-blox driver (230400 baud, UBX). No fix indoors:
+  the receiver heard two satellites at 23-27 dBHz with a high jamming indicator, likely
+  the Pi 4's own emissions, so the time pulse has not been seen yet.
+- CAN: the MCP2517FD answers on SPI6 CE1 (C1CON and OSC at their reset values, 40 MHz
+  oscillator running). The kernel driver and the overlay have not run yet.
 
 ## Not done yet
 
 - ADC: the ADS1115 is not fitted on rev A, so there is no board, servo-rail or battery
   voltage. Once fitted, it can use `AnalogIn_ADS1115` (I2C6 @ 0x48).
-- CAN and GNSS PPS.
-- This Linux build has not run on the Pi yet (no Linux SD card). The shared
-  `AP_IcePilot` driver has, through a QNX HAL prototype with the same glue: on the HAT it
-  found the FPGA, rewrote its flash when it held other gateware (and left it alone when it
-  matched), measured the clock (48.13 MHz), and drove the RGB and safety LEDs, the buzzer
-  and the safety switch. PPM input and the servo pulses still need a receiver and a scope.
+- PPM input and the servo pulses: need a receiver and a scope.
+- The Linux build on the Pi: the GPIO edge interrupts (PPS) and the CAN overlay are
+  untested.
 - The driver's startup messages are lost: `rcout->init()` runs before the console starts.
