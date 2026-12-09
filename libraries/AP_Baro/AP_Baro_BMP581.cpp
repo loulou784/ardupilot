@@ -103,21 +103,34 @@ bool AP_Baro_BMP581::init()
         return false;
     }
 
+    // the power-on-reset flag is cleared when read: if it is already clear,
+    // the sensor has run since it powered up (as when the autopilot restarts
+    // without a power cycle), so reset it
+    uint8_t int_status;
+    if (!_dev->read_registers(BMP581_REG_INT_STATUS, &int_status, 1)) {
+        return false;
+    }
+    if ((int_status & 0x10) == 0) {
+        _dev->write_register(BMP581_REG_CMD, 0xB6);
+        hal.scheduler->delay(3);
+        if (_dev->bus_type() == AP_HAL::Device::BUS_TYPE_SPI) {
+            // the reset leaves the interface in I2C mode until a read
+            _dev->read_registers(BMP581_REG_CHIP_ID, &whoami, 1);
+        }
+        if (!_dev->read_registers(BMP581_REG_INT_STATUS, &int_status, 1)) {
+            return false;
+        }
+        if ((int_status & 0x10) == 0) {
+            return false;
+        }
+    }
+
     uint8_t status;
     if (!_dev->read_registers(BMP581_REG_STATUS, &status, 1)) {
         return false;
     }
 
     if ((status & 0b10) == 0 || (status & 0b100)) {
-        return false;
-    }
-
-    uint8_t int_status;
-    if (!_dev->read_registers(BMP581_REG_INT_STATUS, &int_status, 1)) {
-        return false;
-    }
-
-    if ((int_status & 0x10) == 0) {
         return false;
     }
 
