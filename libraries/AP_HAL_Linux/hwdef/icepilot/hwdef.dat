@@ -17,7 +17,7 @@ BARO BMP581 I2C:1:0x47
 
 # Compass: MMC5983MA on I2C6, on the board. I2C6 is also the GPS1 and I2C
 # ports' bus, so probing would call it external: list it explicitly instead.
-COMPASS MMC5XX3 I2C:6:0x30 false ROTATION_NONE
+COMPASS MMC5XX3 I2C:6:0x30 false ROTATION_PITCH_180
 define HAL_LINUX_I2C_INTERNAL_BUS_MASK (1U<<1)
 define HAL_LINUX_I2C_EXTERNAL_BUS_MASK (1U<<6)
 
