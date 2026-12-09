@@ -8,6 +8,10 @@
 #include <stdlib.h>
 
 #include <AP_HAL/utility/getopt_cpp.h>
+#if AP_SIM_ENABLED
+#include <AP_HAL/SIMState.h>
+#include <SITL/SITL.h>
+#endif
 #include "HAL_QNX_Class.h"
 #include "AP_HAL_QNX_Private.h"
 
@@ -38,6 +42,9 @@ static I2CDeviceManager i2cDeviceManager;
 static WSPIDeviceManager wspiDeviceManager;
 #if HAL_WITH_DSP
 static DSP dspDriver;
+#endif
+#if AP_SIM_ENABLED
+static AP_HAL::SIMState xsimstate;
 #endif
 
 static UARTDriver* serialDrivers[] = {
@@ -78,6 +85,9 @@ HAL_QNX::HAL_QNX() :
         &utilInstance,
         &opticalFlowDriver,
         &flashDriver,
+#if AP_SIM_ENABLED
+        &xsimstate,
+#endif
 #if HAL_WITH_DSP
         &dspDriver,
 #endif
@@ -184,6 +194,14 @@ void HAL_QNX::run(int argc, char* const argv[], Callbacks* callbacks) const
             exit(1);
         }
     }
+
+#if AP_SIM_ENABLED
+    // the simulated sensors need the simulator before setup() runs, as
+    // in AP_HAL_ChibiOS
+    AP::sitl()->init();
+    // take RC input over UDP on SITL's port
+    AP::sitl()->rcin_port = 5501;
+#endif
 
     scheduler->init();
     gpio->init();
