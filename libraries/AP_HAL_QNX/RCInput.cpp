@@ -46,9 +46,6 @@ uint8_t RCInput::read(uint16_t* periods, uint8_t len)
 
 #else
 
-RCInput::RCInput()
-{}
-
 void RCInput::init()
 {}
 
