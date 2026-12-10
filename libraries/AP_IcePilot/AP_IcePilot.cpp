@@ -136,7 +136,14 @@ bool AP_IcePilot::init()
                    (status & STATUS_CLK_INTERNAL) ? "internal oscillator" : "12 MHz + PLL");
     }
 
-    // outputs off until RCOutput writes them; LEDs and buzzer as here
+    /*
+      outputs off until RCOutput writes them; LEDs and buzzer as here.
+      The channels (all 0, no pulses) are sent from the start and then
+      refreshed, even while safety holds every output at 0: from protocol
+      2.2 the FPGA breathes the safety LED while no channel writes arrive,
+      and shows LEDS once they do
+     */
+    _outputs_changed = true;
     _present = true;
     _dev->register_periodic_callback(ICEPILOT_TIMER_US,
                                      FUNCTOR_BIND_MEMBER(&AP_IcePilot::_timer, void));
