@@ -11,6 +11,12 @@
 
 #include "Util.h"
 
+#if AP_ICEPILOT_ENABLED
+#include <AP_IcePilot/AP_IcePilot.h>
+#include <AP_IcePilot/AP_IcePilot_RCOutput.h>
+#include <AP_Math/AP_Math.h>
+#endif
+
 using namespace QNX;
 
 extern const AP_HAL::HAL& hal;
@@ -190,3 +196,21 @@ bool Util::get_random_vals(uint8_t* data, size_t size)
     close(dev_random);
     return result >= 0 && (size_t)result == size;
 }
+
+
+#if AP_ICEPILOT_ENABLED
+bool Util::toneAlarm_init(uint8_t types)
+{
+    return AP::icepilot().present();
+}
+
+void Util::toneAlarm_set_buzzer_tone(float frequency, float volume, uint32_t duration_ms)
+{
+    AP::icepilot().set_buzzer_hz(is_positive(volume) ? frequency : 0);
+}
+
+Util::safety_state Util::safety_switch_state(void)
+{
+    return AP_IcePilot_RCOutput::from(hal.rcout)->safety_switch_state();
+}
+#endif
