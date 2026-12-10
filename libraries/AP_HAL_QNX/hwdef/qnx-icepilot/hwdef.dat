@@ -1,0 +1,54 @@
+# hwdef for IcePilot rev A: a Raspberry Pi 4 running QNX SDP 8 with the
+# IcePilot HAT.  The bus nodes are those the IcePilot boot image starts
+# (spi-bcm2711 with spi-icepilot.conf, i2c-bcm2711, rpi_gpio)
+
+env TOOLCHAIN ntoaarch64
+
+# FIXME: use of this define should go away, as on Linux boards:
+define CONFIG_HAL_BOARD_SUBTYPE HAL_BOARD_SUBTYPE_QNX_ICEPILOT
+
+# GPIO through rpi_gpio.  ArduPilot may only use the pins that are GPIO
+# in the IcePilot layout: GPIO6 (FPGA CRESET_B), GPIO16 (FPGA flash CS#),
+# GPIO17 (FPGA CDONE), GPIO19-21 (SPI6, made inputs while the FPGA
+# configures), GPIO24 (CAN_INT), GPIO25 (FPGA_IRQ), GPIO26 (GNSS PPS)
+define HAL_QNX_GPIO_RPI_ENABLED 1
+define HAL_QNX_GPIO_PIN_MASK ((1U << 6) | (1U << 16) | (1U << 17) | (1U << 19) | (1U << 20) | (1U << 21) | (1U << 24) | (1U << 25) | (1U << 26))
+
+# time pulse of the on-board u-blox CAM-M8Q
+define HAL_GPIO_PPS 26
+define CONFIGURE_PPS_PIN 1
+
+# I2C1: BMP581 barometer only.  I2C6: MMC5983MA compass on the HAT, the
+# external I2C port and the GPS1 port, so it is the external bus
+define HAL_QNX_I2C_BUS_MASK ((1U << 1) | (1U << 6))
+define HAL_QNX_I2C_INTERNAL_BUS_MASK (1U << 1)
+define HAL_QNX_I2C_EXTERNAL_BUS_MASK (1U << 6)
+
+# SPI devices, on the io-spi nodes of the boot image.  SPI0: the two
+# IMUs.  SPI6: the FPGA (7812 kHz gives the BCM2711 divider 64).  The
+# MCP2517FD CAN controller on SPI6 belongs to dev-can-mcp251xfd
+#          name        bus subdev node                     mode       bits cs_pin        lowspeed highspeed
+QNX_SPIDEV "icm40609"  0   0      "/dev/io-spi/spi0/imu1"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    10*MHZ
+QNX_SPIDEV "bmi270"    0   1      "/dev/io-spi/spi0/imu2"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    10*MHZ
+QNX_SPIDEV "fpga"      6   0      "/dev/io-spi/spi6/fpga"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    7812*KHZ
+
+# IMUs, read through their FIFOs; rotations measured on the rev A board
+# (forward = the Pi's USB/Ethernet end)
+IMU Invensensev3 SPI:icm40609 ROTATION_ROLL_180
+IMU BMI270 SPI:bmi270 ROTATION_ROLL_180_YAW_270
+
+# barometer: BMP581 on I2C1 at 0x47
+BARO BMP581 I2C:1:0x47
+
+# compasses: the on-board MMC5983MA first, listed rather than probed so
+# that it is not marked external; then GPS module compasses on the
+# external bus
+COMPASS MMC5XX3  I2C:6:0x30              false ROTATION_PITCH_180
+COMPASS IST8310  I2C:ALL_EXTERNAL:0x0E   true  ROTATION_ROLL_180_YAW_90
+COMPASS QMC5883L I2C:ALL_EXTERNAL:0x0D   true  ROTATION_NONE
+COMPASS QMC5883P I2C:ALL_EXTERNAL:0x2C   true  ROTATION_NONE
+COMPASS RM3100   I2C:ALL_EXTERNAL:0x20   true  ROTATION_NONE
+COMPASS RM3100   I2C:ALL_EXTERNAL:0x21   true  ROTATION_NONE
+COMPASS RM3100   I2C:ALL_EXTERNAL:0x22   true  ROTATION_NONE
+COMPASS RM3100   I2C:ALL_EXTERNAL:0x23   true  ROTATION_NONE
+COMPASS HMC5843  I2C:ALL_EXTERNAL:0x1E   true  ROTATION_ROLL_180
