@@ -64,3 +64,8 @@ define AP_NOTIFY_TONEALARM_ENABLED 1
 define AP_NOTIFY_ICEPILOT_LED_ENABLED 1
 ROMFS icepilot/gateware.bin libraries/AP_IcePilot/gateware/icepilot.bin
 ROMFS icepilot/gateware.id libraries/AP_IcePilot/gateware/icepilot.id
+
+# CAN: the MCP2517FD on SPI6 CE1, through the dev-can-mcp251xfd QNX
+# driver (/dev/can1), started after spi-bcm2711 and rpi_gpio
+env HAL_NUM_CAN_IFACES 1
+define HAL_CAN_DRIVER_DEFAULT 1

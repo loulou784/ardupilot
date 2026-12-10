@@ -4,6 +4,7 @@ namespace QNX {
     class AnalogIn;
     class AnalogSource;
     class BinarySemaphore;
+    class CANIface;
     class DigitalSource;
     class DSP;
     class GPIO;

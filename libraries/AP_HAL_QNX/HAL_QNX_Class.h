@@ -16,3 +16,7 @@ public:
 protected:
     volatile sig_atomic_t _should_exit = false;
 };
+
+#if HAL_NUM_CAN_IFACES
+typedef QNX::CANIface HAL_CANIface;
+#endif

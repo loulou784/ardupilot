@@ -11,6 +11,7 @@
 #include "HAL_QNX_Class.h"
 #include "AP_HAL_QNX_Private.h"
 #include "RCInput_IcePilot.h"
+#include "CANIface.h"
 #include <AP_IcePilot/AP_IcePilot_RCOutput.h>
 
 using namespace QNX;
@@ -50,6 +51,11 @@ static I2CDeviceManager i2cDeviceManager;
 static WSPIDeviceManager wspiDeviceManager;
 #if HAL_WITH_DSP
 static DSP dspDriver;
+#endif
+
+#if HAL_NUM_CAN_IFACES
+// created by AP_CANManager, for the interfaces it is told to use
+static QNX::CANIface* canDrivers[HAL_NUM_CAN_IFACES];
 #endif
 
 static UARTDriver* serialDrivers[] = {
@@ -93,7 +99,12 @@ HAL_QNX::HAL_QNX() :
 #if HAL_WITH_DSP
         &dspDriver,
 #endif
-        nullptr)            /* no CAN */
+#if HAL_NUM_CAN_IFACES
+        (AP_HAL::CANIface**)canDrivers
+#else
+        nullptr             /* no CAN */
+#endif
+        )
 {}
 
 static void _usage(void)
