@@ -12,6 +12,8 @@
 #include <AP_HAL/AP_HAL.h>
 #include <AP_Math/AP_Math.h>
 #include <AP_Vehicle/AP_Vehicle_Type.h>
+#include "PulseTimer.h"
+#include "SleepTimer.h"
 
 using namespace QNX;
 
@@ -126,6 +128,10 @@ void Scheduler::_debug_stack()
 
 void Scheduler::microsleep(uint32_t usec)
 {
+    // QNX optimization: a high-resolution timer, if the process may
+    if (SleepTimer::sleep_us(usec)) {
+        return;
+    }
     struct timespec ts;
     ts.tv_sec = 0;
     ts.tv_nsec = usec*1000UL;
