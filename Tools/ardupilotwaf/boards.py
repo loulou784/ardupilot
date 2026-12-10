@@ -1728,6 +1728,9 @@ class QNXBoard(Board):
 
         # load hwdef, extract toolchain from cfg.env:
         cfg.load('qnx')
+        # CAN when the hwdef sets "env HAL_NUM_CAN_IFACES n": QNX has no
+        # SocketCAN, so each board names its own CAN driver
+        self.with_can = bool(cfg.env.HAL_NUM_CAN_IFACES)
         if cfg.env.TOOLCHAIN:
             self.toolchain = cfg.env.TOOLCHAIN
         else:
@@ -1746,6 +1749,17 @@ class QNXBoard(Board):
         env.DEFINES.update(
             CONFIG_HAL_BOARD = 'HAL_BOARD_QNX',
         )
+
+        if self.with_can:
+            num_ifaces = int(cfg.env.HAL_NUM_CAN_IFACES)
+            env.DEFINES.update(
+                HAL_NUM_CAN_IFACES = num_ifaces,
+                CANARD_MULTI_IFACE = 1,
+                CANARD_IFACE_ALL = (1 << num_ifaces) - 1,
+            )
+            # aarch64: libcanard's memory blocks sized for 64-bit pointers
+            env.CFLAGS += ['-DCANARD_64_BIT=1']
+            env.CXXFLAGS += ['-DCANARD_64_BIT=1']
 
         env.DEFINES.update(
             AP_SIM_ENABLED = 0,
@@ -1768,6 +1782,15 @@ class QNXBoard(Board):
         env.AP_LIBRARIES += [
             'AP_HAL_QNX',
         ]
+
+    def pre_build(self, bld):
+        '''pre-build hook that gets called before dynamic sources'''
+        from waflib.Context import load_tool
+        module = load_tool('qnx', [], with_sys_path=True)
+        fun = getattr(module, 'pre_build', None)
+        if fun:
+            fun(bld)
+        super().pre_build(bld)
 
     def get_name(self):
         # get name of class

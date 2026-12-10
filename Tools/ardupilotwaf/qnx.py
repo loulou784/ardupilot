@@ -55,3 +55,10 @@ def generate_hwdef_h(env):
     hwdef_obj.run()
 
     return hwdef_obj
+
+
+def pre_build(bld):
+    '''pre-build hook to change dynamic sources'''
+    # the build makes a new board object, which has with_can unset
+    if bld.env.HAL_NUM_CAN_IFACES:
+        bld.get_board().with_can = True
