@@ -25,8 +25,10 @@
 
   All SPI traffic is on the SPI bus thread, in one periodic callback at
   200 Hz: the other threads only set and read the values kept here. Each
-  run writes the outputs if they changed (and at least every 20 ms, so
-  that the FPGA's 100 ms watchdog does not stop the pulses), writes
+  run writes the outputs if they changed (and at least every 20 ms from
+  startup, so that the FPGA's 100 ms watchdog neither stops the pulses
+  nor drops SERVO_OE, and the safety LED shows LEDS rather than the
+  FPGA's own breathing), writes
   CONTROL, LEDS and BUZZER if they changed, and reads STATUS; every other
   run also reads the PPM channels, and twice a second it samples the FPGA's
   clock counter.
@@ -36,7 +38,7 @@
   counts every time in its own clock, so the pulse widths, PPM values and
   buzzer period are scaled here by the measured clock.
 
-  Protocol: docs/spi-protocol.md of the IcePilot gateware, version 2.1.
+  Protocol: docs/spi-protocol.md of the IcePilot gateware, version 2.2.
  */
 class AP_IcePilot {
 public:
@@ -101,7 +103,7 @@ public:
 private:
     static AP_IcePilot *_singleton;
 
-    // registers (word addresses), protocol 2.1
+    // registers (word addresses), protocol 2.2
     enum Reg : uint8_t {
         REG_ID_LO       = 0x00,
         REG_VERSION     = 0x02,
