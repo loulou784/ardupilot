@@ -750,6 +750,10 @@ def add_dynamic_boards_linux():
     '''add boards based on existence of hwdef.dat in subdirectories for '''
     add_dynamic_boards_from_hwdef_dir(LinuxBoard, 'libraries/AP_HAL_Linux/hwdef')
 
+def add_dynamic_boards_qnx():
+    '''add boards based on existence of hwdef.dat in subdirectories for QNX'''
+    add_dynamic_boards_from_hwdef_dir(QNXBoard, 'libraries/AP_HAL_QNX/hwdef')
+
 def add_dynamic_boards_qurt():
     '''add boards based on existence of hwdef.dat in subdirectories for '''
     add_dynamic_boards_from_hwdef_dir(QURTBoard, 'libraries/AP_HAL_QURT/hwdef')
@@ -787,6 +791,7 @@ def get_boards_names():
     add_dynamic_boards_chibios()
     add_dynamic_boards_esp32()
     add_dynamic_boards_linux()
+    add_dynamic_boards_qnx()
     add_dynamic_boards_qurt()
     add_dynamic_boards_sitl()
 
@@ -1706,15 +1711,32 @@ class QURTBoard(Board):
         # get name of class
         return self.__class__.__name__
     
-class qnx(Board):
-    '''QNX SDP 8 on AArch64 (e.g. a Raspberry Pi 4)'''
-    # waf calls ntoaarch64-gcc / ntoaarch64-g++, found on PATH
-    # once qnxsdp-env.sh has been sourced
-    toolchain = 'ntoaarch64'
+class QNXBoard(Board):
+    '''an abstract base class for QNX boards to inherit from, following
+    LinuxBoard: each folder of libraries/AP_HAL_QNX/hwdef with a
+    hwdef.dat is a board'''
+    abstract = True
 
     def __init__(self):
         super().__init__()
+
         self.with_can = False
+
+    def configure(self, cfg):
+        if hasattr(self, 'hwdef'):
+            cfg.env.HWDEF = self.hwdef
+
+        # load hwdef, extract toolchain from cfg.env:
+        cfg.load('qnx')
+        if cfg.env.TOOLCHAIN:
+            self.toolchain = cfg.env.TOOLCHAIN
+        else:
+            # default tool-chain for QNX boards: ntoaarch64-gcc /
+            # ntoaarch64-g++, found on PATH once qnxsdp-env.sh has been
+            # sourced
+            self.toolchain = 'ntoaarch64'
+
+        super().configure(cfg)
 
     def configure_env(self, cfg, env):
         super().configure_env(cfg, env)
@@ -1723,9 +1745,21 @@ class qnx(Board):
 
         env.DEFINES.update(
             CONFIG_HAL_BOARD = 'HAL_BOARD_QNX',
-            CONFIG_HAL_BOARD_SUBTYPE = 'HAL_BOARD_SUBTYPE_NONE',
-            AP_SIM_ENABLED = 0,
         )
+
+        # simulation on hardware: the vehicle runs on AP_HAL_QNX with
+        # simulated sensors and physics, as for ChibiOS boards
+        if cfg.env.SIM_ENABLED:
+            env.DEFINES.update(
+                AP_SIM_ENABLED = 1,
+            )
+            env.AP_LIBRARIES += [
+                'SITL',
+            ]
+        else:
+            env.DEFINES.update(
+                AP_SIM_ENABLED = 0,
+            )
 
         if not cfg.env.DEBUG:
             add_optimisation(env, '-O3')
@@ -1738,6 +1772,7 @@ class qnx(Board):
 
         env.CFLAGS += ['-D_QNX_SOURCE']
         env.CXXFLAGS += ['-D_QNX_SOURCE']
+        # sockets are in libsocket on QNX, not in the C library
         env.LIB += ['socket', 'm']
 
         env.AP_LIBRARIES += [
@@ -1745,32 +1780,8 @@ class qnx(Board):
         ]
 
     def get_name(self):
+        # get name of class
         return self.__class__.__name__
-
-class qnx_SimOnHardWare(qnx):
-    '''simulation on hardware: the whole vehicle on AP_HAL_QNX, with
-    simulated sensors and physics, as the ChibiOS *-SimOnHardWare boards'''
-    name = 'qnx-SimOnHardWare'
-
-    def configure_env(self, cfg, env):
-        super().configure_env(cfg, env)
-
-        env.DEFINES.update(
-            AP_SIM_ENABLED = 1,
-        )
-        env.AP_LIBRARIES += [
-            'SITL',
-        ]
-
-        defaults_file = 'libraries/AP_HAL_QNX/boards/%s/defaults.parm' % self.get_name()
-        if os.path.exists(defaults_file):
-            env.ROMFS_FILES += [('defaults.parm', defaults_file)]
-            env.DEFINES.update(
-                HAL_PARAM_DEFAULTS_PATH='"@ROMFS/defaults.parm"',
-            )
-
-    def get_name(self):
-        return self.name
 
 class WASMBoard(SITLBoard):
     name = 'wasm'
