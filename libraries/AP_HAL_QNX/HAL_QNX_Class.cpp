@@ -14,6 +14,8 @@
 #endif
 #include "HAL_QNX_Class.h"
 #include "AP_HAL_QNX_Private.h"
+#include "RCInput_IcePilot.h"
+#include <AP_IcePilot/AP_IcePilot_RCOutput.h>
 
 using namespace QNX;
 
@@ -35,8 +37,14 @@ static GPIO_RPI gpioDriver;
 #else
 static GPIO gpioDriver;
 #endif
+#if AP_ICEPILOT_ENABLED
+// the IcePilot FPGA's RC input, outputs and safety switch
+static RCInput_IcePilot rcinDriver;
+static AP_IcePilot_RCOutput rcoutDriver;
+#else
 static RCInput rcinDriver;
 static RCOutput rcoutDriver;
+#endif
 static Scheduler schedulerInstance;
 static Util utilInstance;
 static OpticalFlow opticalFlowDriver;

@@ -27,10 +27,10 @@ define HAL_QNX_I2C_EXTERNAL_BUS_MASK (1U << 6)
 # SPI devices, on the io-spi nodes of the boot image.  SPI0: the two
 # IMUs.  SPI6: the FPGA (7812 kHz gives the BCM2711 divider 64).  The
 # MCP2517FD CAN controller on SPI6 belongs to dev-can-mcp251xfd
-#          name        bus subdev node                     mode       bits cs_pin        lowspeed highspeed
-QNX_SPIDEV "icm40609"  0   0      "/dev/io-spi/spi0/imu1"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    10*MHZ
-QNX_SPIDEV "bmi270"    0   1      "/dev/io-spi/spi0/imu2"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    10*MHZ
-QNX_SPIDEV "fpga"      6   0      "/dev/io-spi/spi6/fpga"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    7812*KHZ
+#          name            bus subdev node                     mode       bits cs_pin        lowspeed highspeed
+QNX_SPIDEV "icm40609"      0   0      "/dev/io-spi/spi0/imu1"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    10*MHZ
+QNX_SPIDEV "bmi270"        0   1      "/dev/io-spi/spi0/imu2"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    10*MHZ
+QNX_SPIDEV "icepilot_fpga" 6   0      "/dev/io-spi/spi6/fpga"  SPI_MODE_0 8    SPI_CS_KERNEL 1*MHZ    7812*KHZ
 
 # IMUs, read through their FIFOs; rotations measured on the rev A board
 # (forward = the Pi's USB/Ethernet end)
@@ -52,3 +52,15 @@ COMPASS RM3100   I2C:ALL_EXTERNAL:0x21   true  ROTATION_NONE
 COMPASS RM3100   I2C:ALL_EXTERNAL:0x22   true  ROTATION_NONE
 COMPASS RM3100   I2C:ALL_EXTERNAL:0x23   true  ROTATION_NONE
 COMPASS HMC5843  I2C:ALL_EXTERNAL:0x1E   true  ROTATION_ROLL_180
+
+# the FPGA, through the HAL-independent driver (libraries/AP_IcePilot), as
+# on the Linux icepilot board: 16 PWM outputs, PPM RC input, safety switch
+# and LED, buzzer and RGB LED.  Its flash is rewritten at startup only if
+# the FPGA reports a gateware other than the one in ROMFS
+define AP_ICEPILOT_ENABLED 1
+define HAL_HAVE_SAFETY_SWITCH 1
+define BOARD_SAFETY_ENABLE_DEFAULT 1
+define AP_NOTIFY_TONEALARM_ENABLED 1
+define AP_NOTIFY_ICEPILOT_LED_ENABLED 1
+ROMFS icepilot/gateware.bin libraries/AP_IcePilot/gateware/icepilot.bin
+ROMFS icepilot/gateware.id libraries/AP_IcePilot/gateware/icepilot.id
