@@ -1,0 +1,4 @@
+# hwdef for a generic QNX SDP 8 AArch64 target, eg. a Raspberry Pi 4,
+# with no autopilot hardware attached
+
+env TOOLCHAIN ntoaarch64
