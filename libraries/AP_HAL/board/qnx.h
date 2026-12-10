@@ -17,13 +17,24 @@
 #define CONFIG_HAL_BOARD_SUBTYPE HAL_BOARD_SUBTYPE_NONE
 #endif
 
+// the board's buses, sensors and features, before the defaults below
+#if CONFIG_HAL_BOARD_SUBTYPE == HAL_BOARD_SUBTYPE_QNX_ICEPILOT
+#include <AP_HAL_QNX/boards/icepilot/board.h>
+#endif
+
 #ifndef HAL_PROGRAM_SIZE_LIMIT_KB
 #define HAL_PROGRAM_SIZE_LIMIT_KB 4096
 #endif
 
+#ifndef HAL_HAVE_BOARD_VOLTAGE
 #define HAL_HAVE_BOARD_VOLTAGE 0
+#endif
+#ifndef HAL_HAVE_SERVO_VOLTAGE
 #define HAL_HAVE_SERVO_VOLTAGE 0
+#endif
+#ifndef HAL_HAVE_SAFETY_SWITCH
 #define HAL_HAVE_SAFETY_SWITCH 0
+#endif
 
 // no filesystem backend yet, and scripting needs one
 #ifndef AP_SCRIPTING_LUA_ENABLED
@@ -52,6 +63,19 @@
 
 #ifndef HAL_BOARD_STORAGE_DIRECTORY
 #define HAL_BOARD_STORAGE_DIRECTORY HAL_BOARD_STATE_DIRECTORY
+#endif
+
+// I2C buses ArduPilot may use, if the board does not say, as on Linux
+#ifndef HAL_QNX_I2C_BUS_MASK
+#define HAL_QNX_I2C_BUS_MASK 0xFFFF
+#endif
+
+#ifndef HAL_QNX_I2C_INTERNAL_BUS_MASK
+#define HAL_QNX_I2C_INTERNAL_BUS_MASK 0xFFFF
+#endif
+
+#ifndef HAL_QNX_I2C_EXTERNAL_BUS_MASK
+#define HAL_QNX_I2C_EXTERNAL_BUS_MASK 0xFFFF
 #endif
 
 #ifdef __cplusplus
