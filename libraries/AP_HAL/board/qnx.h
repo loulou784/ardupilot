@@ -1,6 +1,7 @@
 #pragma once
 
-#define HAL_BOARD_NAME "QNX"
+#include <hwdef.h>
+
 #define HAL_CPU_CLASS HAL_CPU_CLASS_1000
 #define HAL_MEM_CLASS HAL_MEM_CLASS_1000
 #ifndef HAL_STORAGE_SIZE
@@ -15,11 +16,6 @@
 
 #ifndef CONFIG_HAL_BOARD_SUBTYPE
 #define CONFIG_HAL_BOARD_SUBTYPE HAL_BOARD_SUBTYPE_NONE
-#endif
-
-// the board's buses, sensors and features, before the defaults below
-#if CONFIG_HAL_BOARD_SUBTYPE == HAL_BOARD_SUBTYPE_QNX_ICEPILOT
-#include <AP_HAL_QNX/boards/icepilot/board.h>
 #endif
 
 #ifndef HAL_PROGRAM_SIZE_LIMIT_KB
