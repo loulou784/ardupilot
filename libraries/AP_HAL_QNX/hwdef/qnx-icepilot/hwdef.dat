@@ -53,6 +53,23 @@ COMPASS RM3100   I2C:ALL_EXTERNAL:0x22   true  ROTATION_NONE
 COMPASS RM3100   I2C:ALL_EXTERNAL:0x23   true  ROTATION_NONE
 COMPASS HMC5843  I2C:ALL_EXTERNAL:0x1E   true  ROTATION_ROLL_180
 
+# ADC: ADS1115 on I2C6 at 0x48, single-ended, read through AP_ADC as
+# on Linux.  Analog pins are the driver's channels: 2 = AIN0 POWER port
+# voltage, 3 = AIN1 POWER port current, 4 = AIN2 +5V rail (10k/10k),
+# 5 = AIN3 servo rail (10k/10k).  The power module's own scaling goes
+# in BATT_VOLT_MULT, BATT_AMP_PERVLT and BATT_AMP_OFFSET
+define HAL_QNX_ADS1115_ENABLED 1
+define ADS1115_I2C_BUS 6
+define ADS1115_I2C_ADDR 0x48
+define HAL_QNX_ADS1115_BOARD_VOLTAGE_PIN 4
+define HAL_QNX_ADS1115_BOARD_VOLTAGE_SCALE 2.0f
+define HAL_QNX_ADS1115_SERVORAIL_PIN 5
+define HAL_QNX_ADS1115_SERVORAIL_SCALE 2.0f
+define HAL_BATT_VOLT_PIN 2
+define HAL_BATT_CURR_PIN 3
+define HAL_BATT_VOLT_SCALE 1.0f
+define HAL_BATT_CURR_SCALE 1.0f
+
 # the FPGA, through the HAL-independent driver (libraries/AP_IcePilot), as
 # on the Linux icepilot board: 16 PWM outputs, PPM RC input, safety switch
 # and LED, buzzer and RGB LED.  Its flash is rewritten at startup only if

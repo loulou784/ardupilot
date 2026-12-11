@@ -2,7 +2,9 @@
 
 namespace QNX {
     class AnalogIn;
+    class AnalogIn_ADS1115;
     class AnalogSource;
+    class AnalogSource_ADS1115;
     class BinarySemaphore;
     class CANIface;
     class DigitalSource;

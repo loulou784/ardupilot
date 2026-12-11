@@ -5,6 +5,7 @@
  */
 
 #include "AnalogIn.h"
+#include "AnalogIn_ADS1115.h"
 #include "GPIO.h"
 #include "I2CDevice.h"
 #include "OpticalFlow.h"

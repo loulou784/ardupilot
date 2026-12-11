@@ -27,7 +27,11 @@ static UARTDriver serial7Driver(false);
 static UARTDriver serial8Driver(false);
 static UARTDriver serial9Driver(false);
 static SPIDeviceManager spiDeviceManager;
+#if HAL_QNX_ADS1115_ENABLED
+static AnalogIn_ADS1115 analogIn;
+#else
 static AnalogIn analogIn;
+#endif
 static Storage storageDriver;
 #if HAL_QNX_GPIO_RPI_ENABLED
 static GPIO_RPI gpioDriver;
