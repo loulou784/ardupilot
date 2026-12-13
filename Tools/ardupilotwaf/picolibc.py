@@ -371,6 +371,19 @@ def _with_picolibc_includes(includes, picolibc_includes, gcc_dirs):
     return [path for path in includes if path not in gcc] + picolibc_includes + gcc
 
 
+# QNX's sys/platform.h rejects _XOPEN_SOURCE 700 with a _POSIX_C_SOURCE
+# newer than 200809L, but Picolibc's sys/features.h sets 202405L once
+# _GNU_SOURCE implies _DEFAULT_SOURCE. Picolibc reaches the QNX header
+# through the system limits.h; cap the POSIX level there for QNX only
+PICOLIBC_QNX_PLATFORM = """#pragma once
+#if defined(_XOPEN_SOURCE) && _XOPEN_SOURCE - 0 == 700 && _POSIX_C_SOURCE - 0 > 200809L
+#undef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+#include_next <sys/platform.h>
+"""
+
+
 def _write_if_changed(path, contents):
     try:
         with open(path, 'r', encoding='utf-8') as existing:
@@ -390,6 +403,7 @@ def _config_header(mode, dest_os, toolchain):
         'linux': '__errno_location',
         'openbsd': '__errno',
         'freebsd': '__error',
+        'qnx': '__get_errno_ptr',
     }
     if mode == 'chibios':
         errno_function = 'ap_picolibc_errno'
@@ -430,6 +444,14 @@ def _write_config_headers(config_dir, mode, dest_os, toolchain, private_stddef):
     if dest_os == 'darwin':
         _write_if_changed(os.path.join(config_dir, 'picolibc-darwin-compat.h'),
                           PICOLIBC_DARWIN_COMPAT)
+    qnx_platform = os.path.join(config_dir, 'sys', 'platform.h')
+    if dest_os == 'qnx':
+        _write_if_changed(qnx_platform, PICOLIBC_QNX_PLATFORM)
+    else:
+        try:
+            os.remove(qnx_platform)
+        except FileNotFoundError:
+            pass
     private_headers = {
         'stddef.h': PICOLIBC_BSD_STDDEF,
         'stdarg.h': PICOLIBC_BSD_STDARG,
@@ -451,7 +473,7 @@ def configure(cfg):
     if board_class not in ('ChibiOS', 'SITL'):
         cfg.fatal('Picolibc supports ChibiOS and SITL boards only')
     if (board_class == 'SITL' and
-            cfg.env.DEST_OS not in ('cygwin', 'darwin', 'linux', 'openbsd', 'freebsd') and
+            cfg.env.DEST_OS not in ('cygwin', 'darwin', 'linux', 'openbsd', 'freebsd', 'qnx') and
             cfg.env.TOOLCHAIN != 'emscripten'):
         cfg.fatal('Picolibc does not support the %s SITL errno ABI' % cfg.env.DEST_OS)
 
