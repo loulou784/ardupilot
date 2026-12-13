@@ -7,7 +7,7 @@
 #endif // CONFIG_HAL_BOARD != HAL_BOARD_SITL
 
 #if !defined(__linux__) && !defined(__APPLE__) && !defined(__CYGWIN__) && !defined(__EMSCRIPTEN__) && \
-    !defined(__OpenBSD__) && !defined(__FreeBSD__)
+    !defined(__OpenBSD__) && !defined(__FreeBSD__) && !defined(__QNX__)
 #error Unsupported platform for AP_PICOLIBC_SITL_ENABLED
 #endif // supported SITL platforms
 
