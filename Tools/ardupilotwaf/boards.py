@@ -622,6 +622,13 @@ class Board:
                 '-Wl,--gc-sections',
             ]
 
+        if cfg.env.DEST_OS == 'qnx':
+            # g++ defines _GNU_SOURCE on Linux, but the QNX compiler does
+            # not define the QNX equivalent, without which the QNX C
+            # library hides many POSIX and BSD declarations
+            env.CFLAGS += ['-D_QNX_SOURCE']
+            env.CXXFLAGS += ['-D_QNX_SOURCE']
+
         if self.with_can:
             # for both AP_Perip and main fw enable deadlines
             env.DEFINES.update(CANARD_ENABLE_DEADLINE = 1)
@@ -1774,8 +1781,6 @@ class QNXBoard(Board):
         # wrap malloc to ensure memory is zeroed
         env.LINKFLAGS += ['-Wl,--wrap,malloc']
 
-        env.CFLAGS += ['-D_QNX_SOURCE']
-        env.CXXFLAGS += ['-D_QNX_SOURCE']
         # sockets are in libsocket on QNX, not in the C library
         env.LIB += ['socket', 'm']
 
