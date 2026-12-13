@@ -14,9 +14,11 @@ define CONFIG_HAL_BOARD_SUBTYPE HAL_BOARD_SUBTYPE_QNX_ICEPILOT
 define HAL_QNX_GPIO_RPI_ENABLED 1
 define HAL_QNX_GPIO_PIN_MASK ((1U << 6) | (1U << 16) | (1U << 17) | (1U << 19) | (1U << 20) | (1U << 21) | (1U << 24) | (1U << 25) | (1U << 26))
 
-# time pulse of the on-board u-blox CAM-M8Q
-define HAL_GPIO_PPS 26
-define CONFIGURE_PPS_PIN 1
+# GPS: the on-board u-blox CAM-M8Q (SERIAL3, /dev/ser5) performs badly,
+# so for now the GPS1 connector (SERIAL4, /dev/ser2) is the only GPS.
+# Its time pulse on GPIO26 is not used either: it belongs to the
+# on-board module and would mistime a GPS on the connector
+define DEFAULT_SERIAL3_PROTOCOL SerialProtocol_None
 
 # I2C1: BMP581 barometer only.  I2C6: MMC5983MA compass on the HAT, the
 # external I2C port and the GPS1 port, so it is the external bus
