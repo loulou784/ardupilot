@@ -1,163 +1,323 @@
-# ArduPilot Project
+# ArduPilot on QNX
 
-[![Discord](https://img.shields.io/discord/674039678562861068.svg)](https://ardupilot.org/discord)
+This fork runs [ArduPilot](https://github.com/ArduPilot/ardupilot) on
+**QNX SDP 8.0**, on a **Raspberry Pi 4**. It contains:
 
-[![Test Copter](https://github.com/ArduPilot/ardupilot/workflows/test%20copter/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_copter.yml) [![Test Plane](https://github.com/ArduPilot/ardupilot/workflows/test%20plane/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_plane.yml) [![Test Rover](https://github.com/ArduPilot/ardupilot/workflows/test%20rover/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_rover.yml) [![Test Sub](https://github.com/ArduPilot/ardupilot/workflows/test%20sub/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_sub.yml) [![Test Tracker](https://github.com/ArduPilot/ardupilot/workflows/test%20tracker/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_tracker.yml)
+- **SITL on QNX**: ArduPilot's standard simulator (`AP_HAL_SITL`) built
+  for QNX. It is the same simulator Linux runs, so the two operating systems
+  can be compared like for like on the same Pi.
+- **`AP_HAL_QNX`**: a hardware abstraction layer for QNX, ported from
+  `AP_HAL_Linux`. With it, ArduPilot drives real hardware, the IcePilot HAT
+  (see [IcePilot HAT](#icepilot-hat)).
 
-[![Test AP_Periph](https://github.com/ArduPilot/ardupilot/workflows/test%20ap_periph/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_sitl_periph.yml) [![Test Chibios](https://github.com/ArduPilot/ardupilot/workflows/test%20chibios/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_chibios.yml) [![Test Linux SBC](https://github.com/ArduPilot/ardupilot/workflows/test%20Linux%20SBC/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_linux_sbc.yml) [![Test Replay](https://github.com/ArduPilot/ardupilot/workflows/test%20replay/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_replay.yml)
+All QNX work is on the `qnx` branch. For ArduPilot itself (vehicles,
+documentation, community), see the
+[upstream README](https://github.com/ArduPilot/ardupilot#readme).
 
-[![Test Unit Tests](https://github.com/ArduPilot/ardupilot/workflows/test%20unit%20tests%20and%20sitl%20building/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_unit_tests.yml)[![test size](https://github.com/ArduPilot/ardupilot/actions/workflows/test_size.yml/badge.svg)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_size.yml)
+## Contents
 
-[![Test Environment Setup](https://github.com/ArduPilot/ardupilot/actions/workflows/test_environment.yml/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_environment.yml)
+- [What you need](#what-you-need)
+- [1. Set up the build machine](#1-set-up-the-build-machine)
+- [2. Get the code](#2-get-the-code)
+- [3. Build SITL for QNX](#3-build-sitl-for-qnx)
+- [4. Prepare the Raspberry Pi](#4-prepare-the-raspberry-pi)
+- [5. Copy SITL to the Pi](#5-copy-sitl-to-the-pi)
+- [6. Run SITL on QNX](#6-run-sitl-on-qnx)
+- [7. Connect a ground station and drive](#7-connect-a-ground-station-and-drive)
+- [8. Compare with Linux](#8-compare-with-linux)
+- [Troubleshooting](#troubleshooting)
+- [IcePilot HAT](#icepilot-hat)
+- [Boards in this fork](#boards-in-this-fork)
 
-[![Cygwin Build](https://github.com/ArduPilot/ardupilot/actions/workflows/cygwin_build.yml/badge.svg)](https://github.com/ArduPilot/ardupilot/actions/workflows/cygwin_build.yml) [![Macos Build](https://github.com/ArduPilot/ardupilot/actions/workflows/macos_build.yml/badge.svg)](https://github.com/ArduPilot/ardupilot/actions/workflows/macos_build.yml)
+## What you need
 
-[![Coverity Scan Build Status](https://scan.coverity.com/projects/5331/badge.svg)](https://scan.coverity.com/projects/ardupilot-ardupilot)
+| Item | Notes |
+|---|---|
+| Build machine | Ubuntu 22.04 or 24.04, x86-64 |
+| QNX SDP 8.0 | Installed with the QNX Software Center. A free non-commercial licence is available from QNX |
+| Raspberry Pi 4 | 2 GB of RAM or more |
+| QNX SD card image | The *QNX Everywhere* Raspberry Pi 4 quick-start image for QNX SDP 8.0 |
+| Network | The Pi and the build machine on the same network |
+| Ground station (optional) | [QGroundControl](https://qgroundcontrol.com) or [MAVProxy](https://ardupilot.org/mavproxy/) |
 
-[![Test Coverage](https://github.com/ArduPilot/ardupilot/actions/workflows/test_coverage.yml/badge.svg?branch=master)](https://github.com/ArduPilot/ardupilot/actions/workflows/test_coverage.yml)
+## 1. Set up the build machine
 
-[![Autotest Status](https://autotest.ardupilot.org/autotest-badge.svg)](https://autotest.ardupilot.org/)
+1. Install ArduPilot's build prerequisites. The script installs the
+   compilers, Python packages (including `empy` 3.3.4) and MAVProxy:
 
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/10598/badge)](https://www.bestpractices.dev/projects/10598)
+   ```bash
+   git clone https://github.com/loulou784/ardupilot.git --branch qnx --depth 1 /tmp/ap-prereqs
+   /tmp/ap-prereqs/Tools/environment_install/install-prereqs-ubuntu.sh -y
+   ```
 
-ArduPilot is the most advanced, full-featured, and reliable open source autopilot software available.
-It has been under development since 2010 by a diverse team of professional engineers, computer scientists, and community contributors.
-Our autopilot software is capable of controlling almost any vehicle system imaginable, from conventional airplanes, quad planes, multi-rotors, and helicopters to rovers, boats, balance bots, and even submarines.
-It is continually being expanded to provide support for new emerging vehicle types.
+   Log out and back in afterwards, so the new `PATH` takes effect.
 
-## The ArduPilot project is made up of
+2. Install QNX SDP 8.0 with the QNX Software Center. This guide assumes the
+   default location, `~/qnx800`.
 
-- ArduCopter: [code](https://github.com/ArduPilot/ardupilot/tree/master/ArduCopter), [wiki](https://ardupilot.org/copter/index.html)
+3. Check the QNX compiler. Source the SDP environment in **every new
+   terminal** before building:
 
-- ArduPlane: [code](https://github.com/ArduPilot/ardupilot/tree/master/ArduPlane), [wiki](https://ardupilot.org/plane/index.html)
+   ```bash
+   source ~/qnx800/qnxsdp-env.sh
+   ```
 
-- Rover: [code](https://github.com/ArduPilot/ardupilot/tree/master/Rover), [wiki](https://ardupilot.org/rover/index.html)
+   ```bash
+   ntoaarch64-gcc --version
+   ```
 
-- ArduSub : [code](https://github.com/ArduPilot/ardupilot/tree/master/ArduSub), [wiki](http://ardusub.com/)
+   It should print `ntoaarch64-gcc (QNX8.0.0-...) 12.2.0`.
 
-- Antenna Tracker : [code](https://github.com/ArduPilot/ardupilot/tree/master/AntennaTracker), [wiki](https://ardupilot.org/antennatracker/index.html)
+## 2. Get the code
 
-## User Support & Discussion Forums
+```bash
+git clone --recurse-submodules --branch qnx https://github.com/loulou784/ardupilot.git
+```
 
-- Support Forum: <https://discuss.ardupilot.org/>
+```bash
+cd ardupilot
+```
 
-- Community Site: <https://ardupilot.org>
+If you cloned without `--recurse-submodules`, fetch the submodules now:
 
-## Developer Information
+```bash
+git submodule update --init --recursive
+```
 
-- Github repository: <https://github.com/ArduPilot/ardupilot>
+## 3. Build SITL for QNX
 
-- Main developer wiki: <https://ardupilot.org/dev/>
+The board is `SITL_aarch64_qnx`: SITL for QNX on 64-bit ARM.
 
-- Developer discussion: <https://discuss.ardupilot.org>
+```bash
+source ~/qnx800/qnxsdp-env.sh
+```
 
-- Developer chat: <https://discord.com/channels/ardupilot>
+```bash
+./waf configure --board SITL_aarch64_qnx
+```
 
-## Top Contributors
+Build the Rover. It takes a few minutes the first time:
 
-- [Flight code contributors](https://github.com/ArduPilot/ardupilot/graphs/contributors)
-- [Wiki contributors](https://github.com/ArduPilot/ardupilot_wiki/graphs/contributors)
-- [Most active support forum users](https://discuss.ardupilot.org/u?order=post_count&period=quarterly)
-- [Partners who contribute financially](https://ardupilot.org/about/Partners)
+```bash
+./waf rover
+```
 
-## How To Get Involved
+The result is `build/SITL_aarch64_qnx/bin/ardurover`, a QNX aarch64
+executable. Other vehicles build the same way, for example `./waf copter` for
+`build/SITL_aarch64_qnx/bin/arducopter`.
 
-- The ArduPilot project is open source and we encourage participation and code contributions: [guidelines for contributors to the ardupilot codebase](https://ardupilot.org/dev/docs/contributing.html)
+Check that it is a QNX binary:
 
-- We have an active group of Beta Testers to help us improve our code: [release procedures](https://ardupilot.org/dev/docs/release-procedures.html)
+```bash
+file build/SITL_aarch64_qnx/bin/ardurover
+```
 
-- Desired Enhancements and Bugs can be posted to the [issues list](https://github.com/ArduPilot/ardupilot/issues).
+It should say `ARM aarch64` and `interpreter /usr/lib/ldqnx-64.so.2`.
 
-- Help other users with log analysis in the [support forums](https://discuss.ardupilot.org/)
+## 4. Prepare the Raspberry Pi
 
-- Improve the wiki and chat with other [wiki editors on Discord #documentation](https://discord.com/channels/ardupilot)
+1. Write the QNX quick-start image to an SD card (for example with
+   Raspberry Pi Imager, choosing *Use custom*). Boot the Pi with it.
+2. Find the Pi on the network. The quick-start image answers to
+   `qnxpi.local`:
 
-- Contact the developers on one of the [communication channels](https://ardupilot.org/copter/docs/common-contact-us.html)
+   ```bash
+   ping qnxpi.local
+   ```
 
-## License
+   If `.local` names don't resolve on your network, use the Pi's IP address
+   wherever this guide says `qnxpi.local`.
+3. Log in once to check SSH works. The user is `qnxuser`:
 
-The ArduPilot project is licensed under the GNU General Public
-License, version 3 or (at your option) any later version
-(SPDX identifier `GPL-3.0-or-later`).
+   ```bash
+   ssh qnxuser@qnxpi.local
+   ```
 
-- [Overview of license](https://ardupilot.org/dev/docs/license-gplv3.html)
+4. Still on the Pi, make a folder for SITL, then log out:
 
-- [Full Text](https://github.com/ArduPilot/ardupilot/blob/master/COPYING.txt)
+   ```bash
+   mkdir -p ~/sitl-rover
+   ```
 
-## Maintainers
+   ```bash
+   exit
+   ```
 
-ArduPilot is comprised of several parts, vehicles and boards. The list below
-contains the people that regularly contribute to the project and are responsible
-for reviewing patches on their specific area.
+## 5. Copy SITL to the Pi
 
-- [Andrew Tridgell](https://github.com/tridge):
-  - ***Vehicle***: Plane, AntennaTracker
-  - ***Board***: Pixhawk, Pixhawk2, PixRacer
-- [Francisco Ferreira](https://github.com/oxinarf):
-  - ***Bug Master***
-- [Grant Morphett](https://github.com/gmorph):
-  - ***Vehicle***: Rover
-- [Willian Galvani](https://github.com/williangalvani):
-  - ***Vehicle***: Sub
-  - ***Board***: Navigator
-- [Michael du Breuil](https://github.com/WickedShell):
-  - ***Subsystem***: Batteries
-  - ***Subsystem***: GPS
-  - ***Subsystem***: Scripting
-- [Peter Barker](https://github.com/peterbarker):
-  - ***Subsystem***: DataFlash, Tools
-- [Randy Mackay](https://github.com/rmackay9):
-  - ***Vehicle***: Copter, Rover, AntennaTracker
-- [Siddharth Purohit](https://github.com/bugobliterator):
-  - ***Subsystem***: CAN, Compass
-  - ***Board***: Cube*
-- [Tom Pittenger](https://github.com/magicrub):
-  - ***Vehicle***: Plane
-- [Bill Geyer](https://github.com/bnsgeyer):
-  - ***Vehicle***: TradHeli
-- [Emile Castelnuovo](https://github.com/emilecastelnuovo):
-  - ***Board***: VRBrain
-- [Georgii Staroselskii](https://github.com/staroselskii):
-  - ***Board***: NavIO
-- [Gustavo José de Sousa](https://github.com/guludo):
-  - ***Subsystem***: Build system
-- [Julien Beraud](https://github.com/jberaud):
-  - ***Board***: Bebop & Bebop 2
-- [Leonard Hall](https://github.com/lthall):
-  - ***Subsystem***: Copter attitude control and navigation
-- [Matt Lawrence](https://github.com/Pedals2Paddles):
-  - ***Vehicle***: 3DR Solo & Solo based vehicles
-- [Matthias Badaire](https://github.com/badzz):
-  - ***Subsystem***: FRSky
-- [Mirko Denecke](https://github.com/mirkix):
-  - ***Board***: BBBmini, BeagleBone Blue, PocketPilot
-- [Paul Riseborough](https://github.com/priseborough):
-  - ***Subsystem***: AP_NavEKF2
-  - ***Subsystem***: AP_NavEKF3
-- [Víctor Mayoral Vilches](https://github.com/vmayoral):
-  - ***Board***: PXF, Erle-Brain 2, PXFmini
-- [Amilcar Lucas](https://github.com/amilcarlucas):
-  - ***Subsystem***: Marvelmind
-- [Samuel Tabor](https://github.com/samuelctabor):
-  - ***Subsystem***: Soaring/Gliding
-- [Henry Wurzburg](https://github.com/Hwurzburg):
-  - ***Subsystem***: OSD
-  - ***Site***: Wiki
-- [Peter Hall](https://github.com/IamPete1):
-  - ***Vehicle***: Tailsitters
-  - ***Vehicle***: Sailboat
-  - ***Subsystem***: Scripting
-- [Andy Piper](https://github.com/andyp1per):
-  - ***Subsystem***: Crossfire
-  - ***Subsystem***: ESC
-  - ***Subsystem***: OSD
-  - ***Subsystem***: SmartAudio
-- [Alessandro Apostoli](https://github.com/yaapu):
-  - ***Subsystem***: Telemetry
-  - ***Subsystem***: OSD
-- [Rishabh Singh](https://github.com/rishabsingh3003):
-  - ***Subsystem***: Avoidance/Proximity
-- [David Bussenschutt](https://github.com/davidbuzz):
-  - ***Subsystem***: ESP32,AP_HAL_ESP32
-- [Charles Villard](https://github.com/Silvanosky):
-  - ***Subsystem***: ESP32,AP_HAL_ESP32
+From the `ardupilot` folder on the build machine, copy the binary and the
+standard Rover simulation parameters:
+
+```bash
+scp build/SITL_aarch64_qnx/bin/ardurover Tools/autotest/default_params/rover.parm qnxuser@qnxpi.local:sitl-rover/
+```
+
+The binary is linked dynamically: the QNX SDP has no static `libsocket`. The
+libraries it needs (`libsocket`, `libc++`, `libm`) are already part of the
+quick-start image.
+
+## 6. Run SITL on QNX
+
+Log in to the Pi:
+
+```bash
+ssh qnxuser@qnxpi.local
+```
+
+Start the simulated Rover:
+
+```bash
+cd ~/sitl-rover && ./ardurover --model rover --speedup 1 --defaults rover.parm -I0
+```
+
+| Option | Meaning |
+|---|---|
+| `--model rover` | Simulate a ground rover with Ackermann steering |
+| `--speedup 1` | Run in real time |
+| `--defaults rover.parm` | Load the standard SITL Rover parameters |
+| `-I0` | Instance 0: MAVLink on TCP port **5760** (instance *N* uses 5760 + 10 × *N*) |
+
+Add `--wipe` to start from default parameters again. Parameters are stored
+in `eeprom.bin` and logs in `logs/`, both in the current folder.
+
+It is ready when `bind port 5760 for SERIAL0` appears. It then waits for a
+ground station to connect.
+
+> **Keep this SSH session open.** SITL stops by itself when the process that
+> started it exits, so closing the session stops the simulator. Press
+> **Ctrl-C** to stop it yourself.
+
+For a Copter instead, copy `build/SITL_aarch64_qnx/bin/arducopter` and
+`Tools/autotest/default_params/copter.parm` in step 5, then run
+`./arducopter --model quad --speedup 1 --defaults copter.parm -I0`.
+
+## 7. Connect a ground station and drive
+
+### With QGroundControl
+
+1. Open **Application Settings → Comm Links → Add**.
+2. Choose type **TCP**, server `qnxpi.local`, port `5760`, then
+   **Connect**.
+3. Wait until the vehicle reports **Ready To Arm**, about 15 seconds after
+   connecting, once the EKF has a position.
+4. Choose flight mode **Guided** and **Arm**.
+5. Click a point on the map near the vehicle and choose **Go to location**.
+   The rover drives there.
+
+### With MAVProxy
+
+```bash
+mavproxy.py --master tcp:qnxpi.local:5760 --console --map
+```
+
+In MAVProxy, once the console shows **Ready to Arm**:
+
+```text
+mode guided
+arm throttle
+```
+
+Then right-click a point on the map and choose **Fly to**. The rover drives
+there. Disarm when done:
+
+```text
+disarm
+```
+
+### What to expect
+
+In our test on a Raspberry Pi 4, the Rover booted with EKF3 aligned and
+GPS detected. It was ready to arm about 13 seconds after start, then drove
+a 30 m leg in Guided mode in about 10 seconds, at 1.0× real time.
+
+## 8. Compare with Linux
+
+To compare QNX with Linux, run the **same simulator** with the **same
+options** on the **same Pi**, booted from a Raspberry Pi OS card instead.
+
+1. Write **Raspberry Pi OS Lite (64-bit)** to a second SD card, boot the Pi
+   from it and log in.
+2. Install the prerequisites and get the same code, on the Pi:
+
+   ```bash
+   git clone --recurse-submodules --branch qnx https://github.com/loulou784/ardupilot.git
+   ```
+
+   ```bash
+   cd ardupilot && Tools/environment_install/install-prereqs-ubuntu.sh -y
+   ```
+
+   Log out and back in afterwards.
+3. Build the Linux SITL on the Pi. This takes a while on a Pi 4:
+
+   ```bash
+   ./waf configure --board sitl
+   ```
+
+   ```bash
+   ./waf rover
+   ```
+
+4. Run it with the same options as on QNX:
+
+   ```bash
+   mkdir -p ~/sitl-rover && cp build/sitl/bin/ardurover Tools/autotest/default_params/rover.parm ~/sitl-rover/
+   ```
+
+   ```bash
+   cd ~/sitl-rover && ./ardurover --model rover --speedup 1 --defaults rover.parm -I0
+   ```
+
+Use the same ground station steps (section 7) and the same mission on both.
+
+**Results:** *to be added.*
+
+| Measure | QNX 8.0 | Raspberry Pi OS |
+|---|---|---|
+| Main loop rate | | |
+| Longest loop time (`MaxT`) | | |
+| CPU load | | |
+| Time from start to ready to arm | | |
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `ntoaarch64-gcc: not found`, or configure fails to find a compiler | The SDP environment is not sourced in this terminal. Run `source ~/qnx800/qnxsdp-env.sh`, then configure again |
+| `empy` or `em` errors while building | ArduPilot needs `empy` 3.3.4, not 4.x. Run the prerequisite script again (step 1) |
+| Build fails right after switching boards or editing a `hwdef.dat` | Run `./waf configure --board ...` again, then build |
+| `scp: dest open ... Failure` | QNX doesn't overwrite a running program. Stop SITL on the Pi (Ctrl-C), then copy again |
+| SITL stops when you log out | Expected: SITL exits with the process that started it. Keep the SSH session open |
+| `bind failed on port 5760` | Another program uses the port, for example another SITL. Stop it, or use `-I1` and connect to port 5770 |
+| The ground station never shows *Ready To Arm* | Wait for the EKF and simulated GPS messages, about 15 seconds. Check messages in the ground station for pre-arm failures |
+
+## IcePilot HAT
+
+> **Placeholder:** hardware documentation to be added.
+
+The IcePilot is a flight-controller HAT for the Raspberry Pi 4. It runs
+ArduPilot on QNX through `AP_HAL_QNX` (board `qnx-icepilot`). This section
+will cover:
+
+- **Hardware overview:** *to be added*: photo, block diagram, sensors (IMUs,
+  barometer, compass, ADC), iCE40 FPGA for servo outputs and RC input, CAN,
+  GPS connectors, power
+- **Pinout:** *to be added*: connectors, servo channels, power and analog
+  inputs
+- **QNX boot image:** *to be added*: the custom Raspberry Pi 4 image with
+  the IcePilot pin layout and bus drivers
+- **Build and install:** *to be added*:
+  `./waf configure --board qnx-icepilot` and `./waf rover`, then installing on
+  the Pi
+- **First setup and calibration:** *to be added*
+- **Tested features:** *to be added*
+
+## Boards in this fork
+
+| Board | Runs on | What it is |
+|---|---|---|
+| `SITL_aarch64_qnx` | QNX aarch64, e.g. Raspberry Pi 4 | ArduPilot's standard simulator for QNX (this guide) |
+| `sitl` | Linux | The upstream simulator, for the Linux comparison |
+| `qnx` | QNX aarch64 | `AP_HAL_QNX` with no hardware declared: the base for QNX boards |
+| `qnx-icepilot` | Raspberry Pi 4 + IcePilot HAT, QNX | `AP_HAL_QNX` with the IcePilot hardware |
+| `icepilot` | Raspberry Pi 4 + IcePilot HAT, Linux | `AP_HAL_Linux` with the IcePilot hardware |
