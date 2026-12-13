@@ -993,6 +993,7 @@ class SITLBoard(Board):
         ]
 
         cfg.check_librt(env)
+        cfg.check_libsocket(env)
         cfg.check_feenableexcept()
 
         env.LINKFLAGS += ['-pthread',]
@@ -1781,8 +1782,10 @@ class QNXBoard(Board):
         # wrap malloc to ensure memory is zeroed
         env.LINKFLAGS += ['-Wl,--wrap,malloc']
 
-        # sockets are in libsocket on QNX, not in the C library
-        env.LIB += ['socket', 'm']
+        # unlike glibc, the QNX C library keeps the math functions, and
+        # the sockets, in separate libraries
+        env.LIB += ['m']
+        cfg.check_libsocket(env)
 
         env.AP_LIBRARIES += [
             'AP_HAL_QNX',
