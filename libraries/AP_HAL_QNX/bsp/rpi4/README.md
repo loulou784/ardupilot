@@ -79,6 +79,30 @@ To go back to the stock drivers, copy the `.stock` files back and reboot.
 its own `spi-bcm2711` or `i2c-bcm2711` in `/proc/boot`, that copy runs
 instead: put the fixed drivers in the boot image and rebuild it.
 
+## SPI devices for the IcePilot HAT
+
+`spi-icepilot.conf` declares the SPI devices that `AP_HAL_QNX` and the CAN
+driver open:
+
+| Device | Bus, chip select | Clock |
+|---|---|---|
+| `spi0/imu1`, `spi0/imu2` | SPI0, CE0 and CE1 | 10 MHz |
+| `spi6/fpga` | SPI6, CE0 | 7.8125 MHz |
+| `spi6/can` | SPI6, CE1 (GPIO27) | 10 MHz |
+| `spi6/flash` | SPI6, FPGA configuration flash | 10 MHz |
+
+Start the fixed driver with it, as root:
+
+```bash
+spi-bcm2711 -c spi-icepilot.conf
+```
+
+SPI6 also needs GPIO18-21 and 27 set to their SPI function, which the
+IcePilot boot image does. The CAN driver is in
+[../../drivers/dev-can-mcp251xfd](../../drivers/dev-can-mcp251xfd/README.md).
+
+## Check
+
 After the reboot, check that the new drivers are the ones running:
 
 ```bash
