@@ -30,8 +30,9 @@ Before the driver starts on the Pi, these must be running:
   `spi6/can`. Both are in [../../bsp/rpi4](../../bsp/rpi4/README.md).
 - `rpi_gpio`, for the INT pin.
 
-SPI6 also needs GPIO18-21 and 27 set to their SPI function, which the
-IcePilot boot image does.
+SPI6 also needs GPIO18-21 and 27 set to their SPI function. On the stock QNX
+image, `icepilot-setup.sh` in [../../bsp/rpi4](../../bsp/rpi4/README.md)
+does this and starts everything above, this driver included.
 
 Start it as root:
 

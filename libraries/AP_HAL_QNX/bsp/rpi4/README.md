@@ -59,10 +59,80 @@ ntoaarch64-strip -o i2c-bcm2711 src/hardware/i2c/bcm2711/aarch64/le/i2c-bcm2711
 without it the SPI driver fails on `aarch64/bcm2711.h`. The stripped
 drivers, `spi-bcm2711` and `i2c-bcm2711`, are left in `rpi4-bsp/`.
 
-## Install
+## Bring up the HAT on the stock QNX image
 
-On the QNX Raspberry Pi 4 image the drivers run from `/system/bin`. Copy the
-new ones over the stock ones, keeping a backup, then reboot:
+`icepilot-setup.sh` sets up the HAT after the stock QNX 8.0 Raspberry Pi 4
+image has booted, so you don't need a custom boot image, and it changes
+nothing on the card. It runs everything from one folder:
+
+| File | What it is |
+|---|---|
+| `spi-bcm2711`, `i2c-bcm2711` | The fixed drivers, built above |
+| `spi-icepilot.conf` | The HAT's SPI devices (table below) |
+| `icepilot-fpga-boot` | Reloads the FPGA from its flash, then gives SPI6 back to the Pi |
+| `dev-can-mcp251xfd` | The CAN driver, from [../../drivers/dev-can-mcp251xfd](../../drivers/dev-can-mcp251xfd/README.md) |
+| `devc-serpl011` | The UART driver. The stock image doesn't include it; it comes with the QNX SDP |
+| `icepilot-setup.sh` | Runs the steps below |
+
+Build `icepilot-fpga-boot` and the CAN driver, then copy everything to the Pi:
+
+```bash
+source ~/qnx800/qnxsdp-env.sh
+R=<ardupilot>/libraries/AP_HAL_QNX
+qcc -Vgcc_ntoaarch64le -O2 -Wall -Wextra -s -o icepilot-fpga-boot $R/bsp/rpi4/icepilot-fpga-boot.c
+make -C $R/drivers/dev-can-mcp251xfd
+ssh qnxuser@<pi> mkdir -p /data/icepilot
+scp spi-bcm2711 i2c-bcm2711 icepilot-fpga-boot $R/bsp/rpi4/spi-icepilot.conf \
+    $R/bsp/rpi4/icepilot-setup.sh $R/drivers/dev-can-mcp251xfd/dev-can-mcp251xfd \
+    $QNX_TARGET/aarch64le/sbin/devc-serpl011 \
+    qnxuser@<pi>:/data/icepilot/
+```
+
+On the first boot of a freshly flashed card, SSH only starts after several
+minutes of first-boot setup: "Connection refused" until then is normal.
+
+The HAT has no ID EEPROM, and GPIO0/1 carry UART2, so stop the Pi firmware
+from probing them: add this line to `config.txt` on the card's FAT partition.
+
+```text
+force_eeprom_read=0
+```
+
+After every boot, run the script as root on the Pi:
+
+```bash
+cd /data/icepilot && sudo sh icepilot-setup.sh
+```
+
+It does what the IcePilot boot image does at startup:
+
+1. Stops the stock `spi-bcm2711`, the stock I2C1 driver, and `io-snd`, the
+   audio driver, which holds GPIO18-21 for PCM audio. The stock I2C0 driver
+   serves the camera connector and is left alone.
+2. Sets the HAT's pins with the stock `gpio-bcm2711` tool: UART2, 3 and 5,
+   I2C1, I2C6, SPI0, SPI6 CE1, and the FPGA and CAN control lines. GPIO16,
+   the FPGA flash chip select, gets a pull-up. At reset it has a pull-down,
+   which would make the FPGA wait as an SPI slave instead of loading.
+3. Runs `icepilot-fpga-boot`. If the FPGA doesn't configure, it is held in
+   reset with its outputs off, and SPI6 still serves CAN.
+4. Starts the fixed SPI driver with `spi-icepilot.conf`, I2C1 and I2C6 at
+   400 kHz, UART2, 3 and 5 (`/dev/ser2`, `ser3`, `ser5`), `rpi_gpio` if it
+   isn't running, and the CAN driver (`/dev/can1`).
+
+Then start ArduPilot as root, built with `--board qnx-icepilot`:
+
+```bash
+sudo ./ardurover --serial0 tcp:0.0.0.0:5760 --serial1 /dev/ser3 --serial3 /dev/ser5 --serial4 /dev/ser2
+```
+
+The script only runs once per boot. Nothing restarts the drivers or
+ArduPilot if they exit, and a reboot asked by the ground station stops
+ArduPilot. The IcePilot boot image runs both under SLM with restarts.
+
+## Install the drivers in /system/bin instead
+
+To use the fixed drivers for everything on the card, not only from the
+setup script, copy them over the stock ones, keeping a backup, then reboot:
 
 ```bash
 scp spi-bcm2711 i2c-bcm2711 qnxuser@<pi>:/tmp/
@@ -91,20 +161,12 @@ driver open:
 | `spi6/can` | SPI6, CE1 (GPIO27) | 10 MHz |
 | `spi6/flash` | SPI6, FPGA configuration flash | 10 MHz |
 
-Start the fixed driver with it, as root:
-
-```bash
-spi-bcm2711 -c spi-icepilot.conf
-```
-
-SPI6 also needs GPIO18-21 and 27 set to their SPI function, which the
-IcePilot boot image does. The CAN driver is in
-[../../drivers/dev-can-mcp251xfd](../../drivers/dev-can-mcp251xfd/README.md).
-
 ## Check
 
-After the reboot, check that the new drivers are the ones running:
+Check which drivers are running, and with which arguments:
 
 ```bash
-sudo pidin arg | grep -E "spi-bcm2711|i2c-bcm2711"
+sudo pidin arg | grep -E "spi-bcm2711|i2c-bcm2711|serpl011|dev-can"
 ```
+
+The pins can be read back with `gpio-bcm2711 get 0-27`.
