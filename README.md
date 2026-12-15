@@ -296,8 +296,15 @@ Use the same ground station steps (section 7) and the same mission on both.
 > **Placeholder:** hardware documentation to be added.
 
 The IcePilot is a flight-controller HAT for the Raspberry Pi 4. It runs
-ArduPilot on QNX through `AP_HAL_QNX` (board `qnx-icepilot`). This section
-will cover:
+ArduPilot on QNX through `AP_HAL_QNX` (board `qnx-icepilot`).
+
+**Required driver fixes:** the stock SPI and I²C drivers of the QNX Raspberry
+Pi 4 BSP lose transfers, so `qnx-icepilot` needs the patched `spi-bcm2711`
+and `i2c-bcm2711`. The patches and the build and install steps are in
+[libraries/AP_HAL_QNX/bsp/rpi4](libraries/AP_HAL_QNX/bsp/rpi4/README.md).
+SITL doesn't need them.
+
+This section will cover:
 
 - **Hardware overview:** *to be added*: photo, block diagram, sensors (IMUs,
   barometer, compass, ADC), iCE40 FPGA for servo outputs and RC input, CAN,
