@@ -307,6 +307,10 @@ ArduPilot on QNX through `AP_HAL_QNX` (board `qnx-icepilot`).
 - **CAN driver:** `dev-can-mcp251xfd` serves the HAT's MCP2517FD as
   `/dev/can1`. It's in
   [libraries/AP_HAL_QNX/drivers/dev-can-mcp251xfd](libraries/AP_HAL_QNX/drivers/dev-can-mcp251xfd/README.md).
+- **HAT setup on the stock QNX image:** `icepilot-setup.sh` sets the HAT's
+  pins, reloads the FPGA and starts the fixed drivers after a normal boot of
+  the stock QNX 8.0 Raspberry Pi 4 image, so no custom boot image is needed.
+  It's in [libraries/AP_HAL_QNX/bsp/rpi4](libraries/AP_HAL_QNX/bsp/rpi4/README.md).
 
 This section will cover:
 
@@ -316,7 +320,8 @@ This section will cover:
 - **Pinout:** *to be added*: connectors, servo channels, power and analog
   inputs
 - **QNX boot image:** *to be added*: the custom Raspberry Pi 4 image with
-  the IcePilot pin layout and bus drivers
+  the IcePilot pin layout and bus drivers set from power-on, and ArduPilot
+  started and restarted by SLM
 - **Build and install:** *to be added*:
   `./waf configure --board qnx-icepilot` and `./waf rover`, then installing on
   the Pi
