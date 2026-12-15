@@ -1,0 +1,122 @@
+diff -ruN a/src/hardware/spi/bcm2711/dma.c b/src/hardware/spi/bcm2711/dma.c
+--- a/src/hardware/spi/bcm2711/dma.c
++++ b/src/hardware/spi/bcm2711/dma.c
+@@ -317,11 +317,19 @@
+      * rates, a calculated dtime of 0 would mess-up the timeout calculation, so
+      * round up to 1 us
+      */
+-    spi->dtime = (spi->xlen * 1000 * 1000) / cfg->clock_rate;
++    /* IcePilot fix: 64-bit arithmetic, as in bcm2711spi_xfer() */
++    spi->dtime = (uint32_t)(((uint64_t)spi->xlen * 1000U * 1000U) / cfg->clock_rate);
+     if (spi->dtime == 0) {
+         spi->dtime = 1;
+     }
+ 
++    /* IcePilot fix: set the clock of this device, as in bcm2711spi_xfer() */
++    if (spi_dev->devinfo.current_clkrate != 0U) {
++        uint32_t cdiv = (uint32_t)(spi->input_clk / spi_dev->devinfo.current_clkrate);
++        cdiv = (cdiv >= BCM2711_SPI_MAX_CDIV) ? 0U : cdiv;
++        out32((base + BCM2711_SPI_CLK), cdiv);
++    }
++
+     /* Reset the SPI interface
+      * Clear both FIFOs
+      */
+diff -ruN a/src/hardware/spi/bcm2711/wait.c b/src/hardware/spi/bcm2711/wait.c
+--- a/src/hardware/spi/bcm2711/wait.c
++++ b/src/hardware/spi/bcm2711/wait.c
+@@ -47,7 +47,13 @@
+ int bcm2711spi_wait(bcm2711_spi_t *spi, const uint32_t len)
+ {
+     struct timespec  timeout;
+-    const uint64_t   ns_timeout = spi->dtime * len * 50UL * 1000UL;  /* timeout in ns. 50 times for time out */
++    /* IcePilot fix: dtime is already the time of the whole transfer, so do
++     * not multiply it by the length again (1 kB at 10 MHz waited 42 s); 50
++     * times the transfer time, plus 1 ms so that short transfers do not
++     * time out on scheduling delays
++     */
++    const uint64_t   ns_timeout = ((uint64_t)spi->dtime * 50UL * 1000UL) + 1000000UL;
++    (void)len;
+     int status = EOK;
+     bcm2711_dma_t *const dma = &spi->dma;
+     const spi_bus_t *const bus = spi->bus_node;
+@@ -90,26 +96,27 @@
+         }
+     } else {
+         spi_slogf(_SLOG_DEBUG2, "%s: tid:%d len:%u.", __func__, pthread_self(), len);
+-        while (true) {
+-            pthread_mutex_lock_or_abort(spi);
++        /* IcePilot fix: check whether the transfer is done before waiting.
++         * Short transfers fit in the FIFO, and the interrupt thread often
++         * completes them, and signals, before this thread waits: the
++         * signal was lost and nearly every transfer of up to 64 bytes
++         * timed out.
++         */
++        pthread_mutex_lock_or_abort(spi);
++        while (spi->xfer_status != 0) {
+             status = pthread_cond_timedwait(&spi->condvar, &spi->mutex, &timeout);
+-            if (status == EOK) {
+-                status = spi->xfer_status;
+-                if (status != 0) {
+-                    spi_slogf(_SLOG_DEBUG2, "%s: tid:%d Transfer is not completed yet", __func__, pthread_self());
+-                    pthread_mutex_unlock_or_abort(spi);
+-                    continue;
+-                } else {
+-                    /* Transfer is completed. Notify xfer() */
+-                    spi_slogf(_SLOG_DEBUG2, "%s: tid:%d Transfer is completed.", __func__, pthread_self());
+-                }
+-            } else {
++            if (status != EOK) {
+                 spi_slogf(_SLOG_DEBUG2, "%s: tid:%d failed to wait condition variable with a time limit, %s",
+                         __func__, pthread_self(), strerror(status));
++                break;
+             }
+-            pthread_mutex_unlock_or_abort(spi);
+-            break;
+         }
++        if (spi->xfer_status == 0) {
++            /* completed, even if the wait timed out as it completed */
++            status = EOK;
++            spi_slogf(_SLOG_DEBUG2, "%s: tid:%d Transfer is completed.", __func__, pthread_self());
++        }
++        pthread_mutex_unlock_or_abort(spi);
+     }
+ 
+     return status;
+diff -ruN a/src/hardware/spi/bcm2711/xfer.c b/src/hardware/spi/bcm2711/xfer.c
+--- a/src/hardware/spi/bcm2711/xfer.c
++++ b/src/hardware/spi/bcm2711/xfer.c
+@@ -82,11 +82,32 @@
+      * rates, a calculated dtime of 0 would mess-up the timeout calculation, so
+      * round up to 1 us
+      */
+-    spi->dtime = (spi->xlen * 1000U * 1000U) / cfg->clock_rate;
++    /* IcePilot fix: 64-bit arithmetic, as xlen * 10^6 overflows 32 bits
++     * above 4294 bytes */
++    spi->dtime = (uint32_t)(((uint64_t)spi->xlen * 1000U * 1000U) / cfg->clock_rate);
+     if (spi->dtime == 0U) {
+         spi->dtime = 1;
+     }
+ 
++    /* IcePilot fix: mark the transfer as not done before it starts. The
++     * wait checks this flag before blocking, so a transfer that completes
++     * before xfer() reaches the wait is no longer reported as a timeout
++     */
++    pthread_mutex_lock_or_abort(spi);
++    spi->xfer_status = -1;
++    pthread_mutex_unlock_or_abort(spi);
++
++    /* IcePilot fix: set the clock of this device. The controller has one
++     * clock for all its chip selects, and bcm2711_cfg() sets it only when
++     * the rate of the device being configured changes, so a device used
++     * after another one with a different rate ran at the other's rate
++     */
++    if (spi_dev->devinfo.current_clkrate != 0U) {
++        uint32_t cdiv = (uint32_t)(spi->input_clk / spi_dev->devinfo.current_clkrate);
++        cdiv = (cdiv >= BCM2711_SPI_MAX_CDIV) ? 0U : cdiv;
++        out32((base + BCM2711_SPI_CLK), cdiv);
++    }
++
+     /* Reset the SPI interface
+      * Clear both FIFOs
+      */

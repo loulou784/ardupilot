@@ -1,0 +1,58 @@
+diff -ruN a/src/hardware/i2c/bcm2711/recv.c b/src/hardware/i2c/bcm2711/recv.c
+--- a/src/hardware/i2c/bcm2711/recv.c
++++ b/src/hardware/i2c/bcm2711/recv.c
+@@ -48,6 +48,14 @@
+     dev->txrx    = BCM2711_I2C_RX;
+     dev->status  = 0;
+ 
++    /* IcePilot fix: no result yet. bcm2711_wait_complete() checks this
++     * before waiting, so a transfer that completes before the wait starts
++     * is no longer lost and reported as a timeout
++     */
++    (void)pthread_mutex_lock(&dev->mutex);
++    dev->txrx_status = 0;
++    (void)pthread_mutex_unlock(&dev->mutex);
++
+     out32(dev->regbase + BCM2711_I2C_SLAVEADDRREG_OFF, dev->slave_addr);
+     out32(dev->regbase + BCM2711_I2C_DLENREG_OFF, dev->tot_len);
+ 
+diff -ruN a/src/hardware/i2c/bcm2711/send.c b/src/hardware/i2c/bcm2711/send.c
+--- a/src/hardware/i2c/bcm2711/send.c
++++ b/src/hardware/i2c/bcm2711/send.c
+@@ -44,6 +44,14 @@
+     dev->txrx    = BCM2711_I2C_TX;
+     dev->status  = 0;
+ 
++    /* IcePilot fix: no result yet. bcm2711_wait_complete() checks this
++     * before waiting, so a transfer that completes before the wait starts
++     * is no longer lost and reported as a timeout
++     */
++    (void)pthread_mutex_lock(&dev->mutex);
++    dev->txrx_status = 0;
++    (void)pthread_mutex_unlock(&dev->mutex);
++
+     out32(dev->regbase + BCM2711_I2C_SLAVEADDRREG_OFF, dev->slave_addr);
+     out32(dev->regbase + BCM2711_I2C_DLENREG_OFF, dev->tot_len);
+     /* Push data to TX FIFO*/
+diff -ruN a/src/hardware/i2c/bcm2711/wait.c b/src/hardware/i2c/bcm2711/wait.c
+--- a/src/hardware/i2c/bcm2711/wait.c
++++ b/src/hardware/i2c/bcm2711/wait.c
+@@ -60,8 +60,16 @@
+ 
+     pthread_mutex_lock_or_abort(dev);
+ 
+-    err = pthread_cond_timedwait(&dev->condvar, &dev->mutex, &abstime);
+-    if (err == EOK) {
++    /* IcePilot fix: wait only while the transfer has no result: the
++     * interrupt thread may have completed it, and signalled, before this
++     * thread got here, and that signal was lost
++     */
++    err = EOK;
++    while ((dev->txrx_status == 0) && (err == EOK)) {
++        err = pthread_cond_timedwait(&dev->condvar, &dev->mutex, &abstime);
++    }
++    if (dev->txrx_status != 0) {
++        err = EOK;
+         ret = dev->txrx_status;
+     }
+     else {
