@@ -298,11 +298,15 @@ Use the same ground station steps (section 7) and the same mission on both.
 The IcePilot is a flight-controller HAT for the Raspberry Pi 4. It runs
 ArduPilot on QNX through `AP_HAL_QNX` (board `qnx-icepilot`).
 
-**Required driver fixes:** the stock SPI and I²C drivers of the QNX Raspberry
-Pi 4 BSP lose transfers, so `qnx-icepilot` needs the patched `spi-bcm2711`
-and `i2c-bcm2711`. The patches and the build and install steps are in
-[libraries/AP_HAL_QNX/bsp/rpi4](libraries/AP_HAL_QNX/bsp/rpi4/README.md).
-SITL doesn't need them.
+**Required QNX drivers:** SITL doesn't need these, but `qnx-icepilot` does:
+
+- **SPI and I²C fixes:** the stock drivers of the QNX Raspberry Pi 4 BSP lose
+  transfers. The patches for `spi-bcm2711` and `i2c-bcm2711`, the HAT's SPI
+  device configuration and the build and install steps are in
+  [libraries/AP_HAL_QNX/bsp/rpi4](libraries/AP_HAL_QNX/bsp/rpi4/README.md).
+- **CAN driver:** `dev-can-mcp251xfd` serves the HAT's MCP2517FD as
+  `/dev/can1`. It's in
+  [libraries/AP_HAL_QNX/drivers/dev-can-mcp251xfd](libraries/AP_HAL_QNX/drivers/dev-can-mcp251xfd/README.md).
 
 This section will cover:
 
