@@ -40,7 +40,7 @@ IMU rotations were measured on the rev A board, with forward toward the Pi's USB
 ### FPGA
 
 At startup `AP_IcePilot` reads the FPGA's protocol version and build ID and compares them
-with the gateware embedded in ROMFS (`libraries/AP_IcePilot/gateware`). Only if they differ
+with the gateware embedded in ROMFS (submodule `modules/icepilot-gateware`). Only if they differ
 (or the FPGA does not answer) does it hold the FPGA in reset, rewrite its configuration flash
 over SPI6 with GPIO16 as chip select, and reload it. Then it measures the FPGA clock against
 the Pi's: rev A boards run the FPGA on its internal oscillator, which is about 0.3 % fast,

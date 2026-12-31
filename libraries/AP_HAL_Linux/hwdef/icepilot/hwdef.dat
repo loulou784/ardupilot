@@ -51,8 +51,8 @@ define AP_NOTIFY_ICEPILOT_LED_ENABLED 1
 # another version or build. Rev A boards have no working 12 MHz oscillator:
 # they need the internal-oscillator gateware. icepilot_pll.bin/.id is the
 # build for boards with a working oscillator.
-ROMFS icepilot/gateware.bin libraries/AP_IcePilot/gateware/icepilot.bin
-ROMFS icepilot/gateware.id libraries/AP_IcePilot/gateware/icepilot.id
+ROMFS icepilot/gateware.bin modules/icepilot-gateware/prebuilt/icepilot.bin
+ROMFS icepilot/gateware.id modules/icepilot-gateware/prebuilt/icepilot.id
 
 # no ADC fitted yet (ADS1115 on I2C6 @ 0x48): no board, servo rail or
 # battery voltage

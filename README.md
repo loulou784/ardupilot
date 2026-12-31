@@ -300,6 +300,11 @@ ArduPilot on QNX through `AP_HAL_QNX` (board `qnx-icepilot`).
 renders and the feature list are in
 [github.com/loulou784/IcePilot](https://github.com/loulou784/IcePilot).
 
+**FPGA gateware:** the source, protocol and ready-made bitstreams are in
+[github.com/loulou784/icepilot-gateware](https://github.com/loulou784/icepilot-gateware),
+shared with the PX4 port. It's the submodule `modules/icepilot-gateware`, and
+ArduPilot embeds its bitstream.
+
 **Required QNX drivers:** SITL doesn't need these, but `qnx-icepilot` does:
 
 - **SPI and I²C fixes:** the stock drivers of the QNX Raspberry Pi 4 BSP lose

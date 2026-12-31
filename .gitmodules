@@ -45,3 +45,6 @@
 [submodule "modules/picolibc"]
 	path = modules/picolibc
 	url = https://github.com/ArduPilot/picolibc
+[submodule "modules/icepilot-gateware"]
+	path = modules/icepilot-gateware
+	url = https://github.com/loulou784/icepilot-gateware.git
